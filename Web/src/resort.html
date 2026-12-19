@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resort Maspalomas – spacer 3D</title>
+<!-- PLIK ŹRÓDŁOWY. Web/index.html jest generowany przez Scripts/build_web.py – nie edytuj go ręcznie.
+     Uruchamianie: Scripts/uruchom_podglad.command (potrzebny lokalny serwer – tekstury i HDRI). -->
+<style>
+  :root { --panel: rgba(12,18,24,.72); --txt: #eef3f5; --acc: #5fd3c6; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1016; color: var(--txt);
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  canvas#gl { display: block; }
+  #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(5,10,15,.45); cursor: pointer; z-index: 5; }
+  #overlay .box { background: var(--panel); padding: 22px 26px; border-radius: 12px; max-width: 460px;
+    backdrop-filter: blur(6px); box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+  #overlay h1 { margin: 0 0 6px; font-size: 20px; }
+  #overlay .go { color: var(--acc); font-weight: 600; font-size: 15px; margin: 10px 0 12px; }
+  #overlay td { padding: 2px 12px 2px 0; vertical-align: top; }
+  kbd { background: #26323c; border-radius: 4px; padding: 1px 6px; font: 12px ui-monospace, monospace; }
+  #panel { position: fixed; top: 12px; right: 12px; background: var(--panel); padding: 10px 12px;
+    border-radius: 10px; z-index: 6; width: 230px; backdrop-filter: blur(6px); }
+  #panel label { display: block; margin: 6px 0 2px; opacity: .85; }
+  #panel input[type=range], #panel select { width: 100%; }
+  #panel .row { display: flex; justify-content: space-between; }
+  #hud { position: fixed; left: 12px; bottom: 12px; background: var(--panel); padding: 6px 10px;
+    border-radius: 8px; z-index: 4; font: 12px ui-monospace, monospace; }
+  #minimap { position: fixed; left: 12px; top: 12px; border-radius: 10px; z-index: 4; background: rgba(12,18,24,.6); }
+  #cross { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px;
+    background: rgba(255,255,255,.7); border-radius: 50%; z-index: 3; pointer-events: none; }
+  body.shot #overlay, body.shot #panel, body.shot #hud, body.shot #minimap, body.shot #cross { display: none !important; }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px; align-items: center;
+    justify-content: center; background: #0b1016; z-index: 10; font-size: 15px; }
+  #bar { width: 260px; height: 6px; background: #223; border-radius: 3px; overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; background: var(--acc); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.4/build/index.js",
+  "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.9.4/dist/N8AO.js",
+  "polygon-clipping": "https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/+esm"
+} }
+</script>
+</head>
+<body>
+<div id="loading"><div id="loadTxt">Wczytuję tekstury i niebo…</div><div id="bar"><i></i></div></div>
+<div id="overlay"><div class="box">
+  <h1>Maspalomas Princess + Tabaiba Princess</h1>
+  <div>Podgląd w skali 1:1 według <code>site_data.json</code>.</div>
+  <div class="go">Kliknij, aby wejść</div>
+  <table>
+    <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>chodzenie, mysz – rozglądanie</td></tr>
+    <tr><td><kbd>Shift</kbd></td><td>bieg</td></tr>
+    <tr><td><kbd>Spacja</kbd></td><td>skok</td></tr>
+    <tr><td><kbd>T</kbd> / <kbd>G</kbd></td><td>godzina +/− 30 min</td></tr>
+    <tr><td><kbd>E</kbd> / <kbd>Q</kbd></td><td>winda: piętro w górę / w dół</td></tr>
+    <tr><td><kbd>1</kbd>…<kbd>9</kbd></td><td>teleport</td></tr>
+    <tr><td><kbd>M</kbd></td><td>mapa</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>panel ustawień</td></tr>
+  </table>
+  <div style="margin-top:10px;opacity:.7">Do wody można wejść – jest po pas.</div>
+</div></div>
+<div id="panel">
+  <div class="row"><b>Ustawienia</b><span id="fps"></span></div>
+  <label>Godzina: <span id="hourTxt"></span></label>
+  <input id="hour" type="range" min="0" max="24" step="0.25" value="12">
+  <label>Miesiąc</label>
+  <select id="month"></select>
+  <label>Jakość</label>
+  <select id="quality"><option value="2">wysoka</option><option value="1" selected>średnia</option><option value="0">niska</option></select>
+  <label>Teleport</label>
+  <select id="tp"></select>
+</div>
+<canvas id="minimap" width="230" height="176"></canvas>
+<div id="hud"></div>
+<div id="cross"></div>
+
+<script>window.SITE_DATA = /*SITE_DATA*/null;</script>
+<script type="module">
+import * as THREE from 'three';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { N8AOPass } from 'n8ao';
+import polygonClipping from 'polygon-clipping';
+
+// Układ: dane (x = wschód, y = północ, metry) -> three.js (X = x, Y = wysokość, Z = -y)
+const DATA = window.SITE_DATA;
+const params = new URLSearchParams(location.search);
+const SHOT = params.has('shot');
+if (SHOT) document.body.classList.add('shot');
+
+// ---------- losowość powtarzalna ----------
+let seed = 20261218;
+function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+const R = (a, b) => a + (b - a) * rnd();
+const pick = arr => arr[Math.floor(rnd() * arr.length)];
+
+// ---------- geometria 2D ----------
+function openRing(p) { const r = p.map(q => [q[0], q[1]]); const a = r[0], b = r[r.length - 1];
+  if (a[0] === b[0] && a[1] === b[1]) r.pop(); return r; }
+function signedArea(r) { let s = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; }
+const ccw = r => signedArea(r) < 0 ? r.slice().reverse() : r;
+function pip(x, y, r) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+  const xi = r[i][0], yi = r[i][1], xj = r[j][0], yj = r[j][1];
+  if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function nearest(x, y, r) { let best = Infinity, bx = 0, by = 0;
+  for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1;
+    let t = ((x - a[0]) * dx + (y - a[1]) * dy) / L; t = Math.max(0, Math.min(1, t));
+    const px = a[0] + t * dx, py = a[1] + t * dy, d = (px - x) ** 2 + (py - y) ** 2;
+    if (d < best) { best = d; bx = px; by = py; } }
+  return { d: Math.sqrt(best), x: bx, y: by }; }
+function bbox(r) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of r) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 }; }
+function vertexNormals(r) { const n = r.length, out = [];
+  for (let i = 0; i < n; i++) { const p = r[(i - 1 + n) % n], c = r[i], q = r[(i + 1) % n];
+    const e1 = [c[0] - p[0], c[1] - p[1]], e2 = [q[0] - c[0], q[1] - c[1]];
+    const l1 = Math.hypot(e1[0], e1[1]) || 1, l2 = Math.hypot(e2[0], e2[1]) || 1;
+    const n1 = [e1[1] / l1, -e1[0] / l1], n2 = [e2[1] / l2, -e2[0] / l2];
+    let nx = n1[0] + n2[0], ny = n1[1] + n2[1]; const ln = Math.hypot(nx, ny) || 1; nx /= ln; ny /= ln;
+    out.push([nx, ny, Math.max(0.35, nx * n1[0] + ny * n1[1])]); }
+  return out; }
+function offsetRing(r, w) { return vertexNormals(r).map((n, i) => [r[i][0] + n[0] * w / n[2], r[i][1] + n[1] * w / n[2]]); }
+function sampleRing(r, step, start = 0) { const out = []; let carry = start;
+  for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]); const nx = (b[1] - a[1]) / (L || 1), ny = -(b[0] - a[0]) / (L || 1);
+    let s = carry; while (s < L) { const t = s / L; out.push({ x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, nx, ny }); s += step; }
+    carry = s - L; }
+  return out; }
+const V = (p, h) => new THREE.Vector3(p[0], h, -p[1]);
+function shapeOf(r, holes = []) { const s = new THREE.Shape(r.map(([x, y]) => new THREE.Vector2(x, y)));
+  for (const h of holes) s.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y)))); return s; }
+function flatGeo(r, h, holes = []) { const g = new THREE.ShapeGeometry(shapeOf(r, holes)); g.rotateX(-Math.PI / 2); g.translate(0, h, 0); return g; }
+class Strip {
+  constructor() { this.p = []; this.n = []; this.u = []; }
+  quad(P, N, U) { const tri = (i, j, k) => { const e1 = P[j].clone().sub(P[i]), e2 = P[k].clone().sub(P[i]);
+      const avg = N[i].clone().add(N[j]).add(N[k]); if (e1.cross(e2).dot(avg) < 0) [j, k] = [k, j];
+      for (const q of [i, j, k]) { this.p.push(P[q].x, P[q].y, P[q].z); this.n.push(N[q].x, N[q].y, N[q].z); this.u.push(U[q][0], U[q][1]); } };
+    tri(0, 1, 2); tri(0, 2, 3); }
+  build() { const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); return g; }
+}
+// ściana wzdłuż pierścienia, UV w metrach
+function wallGeo(r, y0, y1, inward = false) {
+  const S = new Strip(), vn = vertexNormals(r), s = inward ? -1 : 1; let acc = 0;
+  for (let i = 0; i < r.length; i++) { const j = (i + 1) % r.length, a = r[i], b = r[j], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const na = new THREE.Vector3(vn[i][0] * s, 0, -vn[i][1] * s), nb = new THREE.Vector3(vn[j][0] * s, 0, -vn[j][1] * s);
+    S.quad([V(a, y0), V(b, y0), V(b, y1), V(a, y1)], [na, nb, nb, na], [[acc, y0], [acc + L, y0], [acc + L, y1], [acc, y1]]); acc += L; }
+  return S.build(); }
+// pas poziomy między pierścieniem a jego odsunięciem
+function ringStrip(r, w, h, ny = 1) {
+  const S = new Strip(), o = offsetRing(r, w), n = new THREE.Vector3(0, ny, 0);
+  for (let i = 0; i < r.length; i++) { const j = (i + 1) % r.length, P = [r[i], r[j], o[j], o[i]];
+    S.quad(P.map(p => V(p, h)), [n, n, n, n], P.map(p => [p[0], p[1]])); }
+  return S.build(); }
+
+// ============================================================================
+// Renderer, kompozytor
+// ============================================================================
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: SHOT });
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.domElement.id = 'gl';
+document.body.prepend(renderer.domElement);
+const ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.15, 6000);
+camera.rotation.order = 'YXZ';
+const U = { time: { value: 0 }, caus: { value: 0.3 } };
+
+// ============================================================================
+// Zasoby: tekstury PBR (CC0, Poly Haven) – Web/assets
+// ============================================================================
+const manager = new THREE.LoadingManager();
+manager.onProgress = (url, done, total) => { const b = document.querySelector('#bar i'); if (b) b.style.width = (100 * done / total) + '%'; };
+const TL = new THREE.TextureLoader(manager);
+const texCache = {};
+function texBase(id, map, srgb) { const k = id + map; if (!texCache[k]) { const t = TL.load(`assets/tex/${id}/${map}.jpg`);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; if (srgb) t.colorSpace = THREE.SRGBColorSpace; texCache[k] = t; } return texCache[k]; }
+function tex(id, map, meters, srgb = false) { const t = texBase(id, map, srgb).clone(); t.repeat.set(1 / meters, 1 / meters); return t; }
+// UV geometrii są w metrach, więc repeat = 1 / rozmiar tekstury w metrach
+function pbr(id, meters, o = {}) {
+  const m = new THREE.MeshStandardMaterial(Object.assign({
+    map: tex(id, 'diff', meters, true), normalMap: tex(id, 'nor', meters), roughnessMap: tex(id, 'rough', meters),
+    aoMap: tex(id, 'ao', meters), aoMapIntensity: 0.8 }, o));
+  if (o.normalScale !== undefined) m.normalScale = new THREE.Vector2(o.normalScale, o.normalScale);
+  return m; }
+
+// ---------- tekstury proceduralne (liście, okna) ----------
+function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+function cTex(c, srgb = true) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; return t; }
+function shade(hex, amt) { const c = new THREE.Color(hex); c.offsetHSL((rnd() - .5) * .03, 0, (rnd() - 0.5) * amt); return '#' + c.getHexString(); }
+function frondTexture() { // liść pierzasty palmy (kokosowa, królewska)
+  const W = 256, H = 1024, cx = W / 2, [c, g] = cnv(W, H);
+  for (let i = 0; i < 120; i++) { const t = i / 120, y = H - 14 - t * (H - 34);
+    const L = (W / 2 - 6) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + t * 0.98)), 0.6);
+    for (const s of [-1, 1]) { const ex = cx + s * L, ey = y - L * (0.35 + 0.25 * t), w0 = 7.5 * (1 - 0.45 * t);
+      const gr = g.createLinearGradient(cx, y, ex, ey); gr.addColorStop(0, shade('#2c5f22', .1)); gr.addColorStop(.6, shade('#477f2c', .12)); gr.addColorStop(1, shade(t > .8 ? '#7f9a3c' : '#5d9136', .14));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(cx, y - w0 / 2); g.quadraticCurveTo((cx + ex) / 2, (y + ey) / 2 - w0, ex, ey);
+      g.quadraticCurveTo((cx + ex) / 2, (y + ey) / 2 + w0 * .5, cx, y + w0 / 2); g.fill();
+      g.strokeStyle = 'rgba(190,200,120,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, y); g.quadraticCurveTo((cx + ex) / 2, (y + ey) / 2 - w0 * .2, ex, ey); g.stroke(); } }
+  g.strokeStyle = '#8b8d4c'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, H); g.lineTo(cx, 16); g.stroke();
+  return cTex(c); }
+function paddleTexture() { // liść ravenali / strelicji
+  const W = 256, H = 1024, [c, g] = cnv(W, H);
+  g.fillStyle = '#6d8048'; g.fillRect(W / 2 - 6, H * .55, 12, H * .45);
+  const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#2f6a2e'); gr.addColorStop(.5, '#4f8c3e'); gr.addColorStop(1, '#2f6a2e');
+  g.fillStyle = gr; g.beginPath(); g.ellipse(W / 2, H * .29, W / 2 - 6, H * .28, 0, 0, 6.3); g.fill();
+  g.strokeStyle = 'rgba(170,200,120,.25)'; g.lineWidth = 1.2;
+  for (let y = 30; y < H * .56; y += 7) { g.beginPath(); g.moveTo(W / 2, y + 20); g.lineTo(4, y - 30); g.moveTo(W / 2, y + 20); g.lineTo(W - 4, y - 30); g.stroke(); }
+  g.strokeStyle = '#b6c98a'; g.lineWidth = 5; g.beginPath(); g.moveTo(W / 2, H * .58); g.lineTo(W / 2, 20); g.stroke();
+  g.globalCompositeOperation = 'destination-out'; g.lineWidth = 2.5;
+  for (let k = 0; k < 18; k++) { const y = R(60, H * .52), s = rnd() < .5 ? -1 : 1; g.beginPath(); g.moveTo(W / 2 + s * R(10, 60), y); g.lineTo(W / 2 + s * W / 2, y - R(20, 60)); g.stroke(); }
+  return cTex(c); }
+function fanTexture() { // liść wachlarzowy Washingtonii
+  const [c, g] = cnv(512, 512), cx = 256, cy = 500;
+  for (let k = 0; k < 44; k++) { const a = -1.5 + 3.0 * k / 43, r = R(400, 480); g.fillStyle = shade('#647f44', .18); g.beginPath();
+    g.moveTo(cx, cy); g.lineTo(cx + Math.sin(a - .03) * r, cy - Math.cos(a - .03) * r); g.lineTo(cx + Math.sin(a) * (r + 25), cy - Math.cos(a) * (r + 25));
+    g.lineTo(cx + Math.sin(a + .03) * r, cy - Math.cos(a + .03) * r); g.fill(); }
+  return cTex(c); }
+function leafClusterTexture() { // kępa liści – krzewy, żywopłot
+  const [c, g] = cnv(256, 256);
+  for (let k = 0; k < 220; k++) { const x = R(20, 236), y = R(20, 236); if ((x - 128) ** 2 + (y - 128) ** 2 > 110 ** 2) continue;
+    g.save(); g.translate(x, y); g.rotate(R(0, 6.3)); const l = R(9, 16), w = l * R(.35, .5);
+    const gr = g.createLinearGradient(-l, 0, l, 0); gr.addColorStop(0, shade('#2d5a22', .12)); gr.addColorStop(1, shade('#5f9a3c', .15));
+    g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, l, w, 0, 0, 6.3); g.fill(); g.restore(); }
+  return cTex(c); }
+function windowTextures() { // przeszklone drzwi balkonowe: rama aluminiowa, zasłona
+  const [c, g] = cnv(256, 256), [e, ge] = cnv(256, 256);
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#53646e'); gr.addColorStop(1, '#27323a');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = 'rgba(236,230,214,.9)'; g.fillRect(14, 12, 70, 238); g.fillStyle = 'rgba(0,0,0,.08)'; for (let x = 18; x < 84; x += 9) g.fillRect(x, 12, 3, 238);
+  g.fillStyle = '#9aa1a3'; g.fillRect(0, 0, 256, 8); g.fillRect(0, 248, 256, 8); g.fillRect(0, 0, 8, 256); g.fillRect(248, 0, 8, 256); g.fillRect(124, 0, 8, 256);
+  ge.fillStyle = '#000'; ge.fillRect(0, 0, 256, 256); const eg = ge.createLinearGradient(0, 0, 0, 256); eg.addColorStop(0, '#ffd59a'); eg.addColorStop(1, '#f2a85e');
+  ge.fillStyle = eg; ge.fillRect(8, 8, 240, 240); ge.fillStyle = '#ffe9c4'; ge.fillRect(14, 12, 70, 238); ge.fillStyle = '#000'; ge.fillRect(124, 0, 8, 256);
+  return [cTex(c), cTex(e)]; }
+
+// ============================================================================
+// Materiały
+// ============================================================================
+const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.85 }, o));
+const lift = m => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
+// liście: kołysanie + jednakowe oświetlenie obu stron (imitacja przeświecania)
+function foliage(mat, amp) { mat.onBeforeCompile = sh => { sh.uniforms.uTime = U.time;
+  sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    float ph = 0.0;
+    #ifdef USE_INSTANCING
+      ph = instanceMatrix[3].x * 0.21 + instanceMatrix[3].z * 0.17;
+    #endif
+    float hh = max(transformed.y, 0.0);
+    float sw = sin(uTime * 1.1 + ph) * 0.6 + sin(uTime * 2.3 + ph * 1.7) * 0.4;
+    transformed.x += sw * ${amp.toFixed(4)} * hh * hh * 0.01;
+    transformed.z += cos(uTime * 0.9 + ph) * ${amp.toFixed(4)} * 0.6 * hh * hh * 0.01;`);
+  sh.fragmentShader = sh.fragmentShader.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;', 'float faceDirection = 1.0;'); };
+  mat.customProgramCacheKey = () => 'fol' + amp + (mat.side === THREE.DoubleSide); return mat; }
+const leafMat = (map, amp, o = {}) => foliage(std(Object.assign({ map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85, envMapIntensity: 0.6 }, o)), amp);
+// dno basenu z kaustykami
+function caustics(m) { m.onBeforeCompile = sh => { sh.uniforms.uTime = U.time; sh.uniforms.uCaus = U.caus;
+  sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = `uniform float uTime; uniform float uCaus; varying vec3 vWP;
+    float caus(vec2 uv, float time) { vec2 p = mod(uv * 6.28318, 6.28318) - 250.0; vec2 i = p; float c = 1.0; float inten = 0.005;
+      for (int n = 0; n < 4; n++) { float t = time * (1.0 - (3.5 / float(n + 1)));
+        i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x));
+        c += 1.0 / length(vec2(p.x / (sin(i.x + t) / inten), p.y / (cos(i.y + t) / inten))); }
+      c /= 4.0; c = 1.17 - pow(c, 1.4); return clamp(pow(abs(c), 8.0), 0.0, 1.0); }
+    ` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      diffuseColor.rgb += uCaus * caus(vWP.xz * 0.22, uTime * 0.45) * vec3(0.9, 1.0, 0.95);`); };
+  m.customProgramCacheKey = () => 'caus'; return m; }
+
+const M = {};
+M.ground = pbr('granite_tile_04', 2.0, { color: 0xffffff, aoMapIntensity: 0.5 });
+M.grassOut = pbr('leafy_grass', 3.0, { color: 0xa9c98e });
+M.lawn = lift(pbr('leafy_grass', 2.0, { color: 0x9bd07a }));
+M.terracotta = lift(pbr('terracotta_floor_tiles', 2.08));
+M.plaza = lift(pbr('patio_tiles', 2.15, { color: 0xf6ead4 }));
+M.plaster = pbr('painted_plaster_wall', 2.0, { color: 0xf7f5f0, normalScale: 0.6 });
+M.roof = pbr('roof_tiles', 2.0, { color: 0x9b7a6a });
+M.thatchDark = pbr('thatch_roof_angled', 1.1, { side: THREE.DoubleSide, color: 0xb9a68e });
+M.thatchStraw = pbr('reed_roof_04', 2.5, { side: THREE.DoubleSide, color: 0xe2d6bd });
+M.rock = pbr('rock_wall_08', 1.8);
+M.coping = pbr('marble_01', 1.5, { color: 0xf4ecdc, roughness: 0.55 });
+M.marble = lift(pbr('marble_01', 1.5, { roughness: 0.2 }));
+M.deck = pbr('weathered_planks', 2.0, { color: 0xcfb69a });
+M.soil = pbr('sand_03', 2.0, { color: 0x7a6349 });
+M.lagoonFloor = caustics(pbr('sand_03', 2.5, { color: 0xf7efdf, emissive: 0x2ab5c0, emissiveIntensity: 0 }));
+M.poolTile = caustics(pbr('rounded_square_tiled_wall', 2.0, { color: 0xe2f6f3, emissive: 0x2ab5c0, emissiveIntensity: 0 }));
+M.aquaTile = caustics(pbr('rounded_square_tiled_wall', 2.0, { color: 0x4f8fd0, emissive: 0x2a8fd0, emissiveIntensity: 0 }));
+M.darkWood = std({ color: 0x4a3426, roughness: 0.55 });
+M.white = std({ color: 0xf2f1ec, roughness: 0.45 });
+M.alu = std({ color: 0xe9e9e6, roughness: 0.3, metalness: 0.4 });
+M.fabric = std({ color: 0xf4f1ea, roughness: 0.95, side: THREE.DoubleSide });
+M.cushion = std({ color: 0xefeeea, roughness: 0.95 });
+M.glass = new THREE.MeshPhysicalMaterial({ color: 0xbcd6dc, transparent: true, opacity: 0.18, roughness: 0.03, metalness: 0.0, side: THREE.DoubleSide, depthWrite: false });
+M.railGlass = new THREE.MeshPhysicalMaterial({ color: 0x9ccbc3, transparent: true, opacity: 0.38, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+M.curtain = std({ color: 0xf1e6c8, transparent: true, opacity: 0.42, side: THREE.DoubleSide, emissive: 0xffc98a, emissiveIntensity: 0, depthWrite: false });
+M.panelCream = std({ color: 0xe9d9a6, transparent: true, opacity: 0.85, side: THREE.DoubleSide, emissive: 0xffc98a, emissiveIntensity: 0 });
+M.rattan = std({ color: 0x4b3a2c, roughness: 0.9 });
+M.stage = std({ color: 0x2a2c30, roughness: 0.7 });
+M.truss = std({ color: 0xb9bdc2, roughness: 0.35, metalness: 0.7 });
+const [WIN, WIN_E] = windowTextures();
+M.win = new THREE.MeshPhysicalMaterial({ map: WIN, roughness: 0.08, metalness: 0.0, side: THREE.DoubleSide, envMapIntensity: 0.7 });
+M.winLit = new THREE.MeshPhysicalMaterial({ map: WIN, roughness: 0.08, metalness: 0.0, side: THREE.DoubleSide, envMapIntensity: 0.7, emissiveMap: WIN_E, emissive: 0xffffff, emissiveIntensity: 0 });
+M.frond = leafMat(frondTexture(), 0.06);
+M.paddle = leafMat(paddleTexture(), 0.05);
+M.fan = leafMat(fanTexture(), 0.05);
+M.leaves = leafMat(leafClusterTexture(), 0.03, { roughness: 0.7 });
+M.coconutTrunk = foliage(pbr('palm_bark', 1.0), 0.06);
+M.royalTrunk = foliage(pbr('painted_plaster_wall', 1.2, { color: 0xf4f1ea, normalScale: 2, aoMap: null, roughness: 0.8 }), 0.06);
+M.washTrunk = foliage(pbr('palm_tree_bark', 1.0), 0.05);
+M.crownshaft = foliage(std({ color: 0x6f9645, roughness: 0.35 }), 0.06);
+M.skirt = foliage(pbr('reed_roof_04', 1.5, { color: 0x9c7a52, side: THREE.DoubleSide }), 0.05);
+M.nut = foliage(std({ color: 0x8a7a3a, roughness: 0.6 }), 0.06);
+
+// --- wnętrza ---
+function doorTexture() { const [c, g] = cnv(128, 256); const gr = g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, '#6e4a2f'); gr.addColorStop(1, '#8a6040');
+  g.fillStyle = '#e9e4da'; g.fillRect(0, 0, 128, 256); g.fillStyle = gr; g.fillRect(8, 8, 112, 248);
+  g.strokeStyle = 'rgba(0,0,0,.18)'; for (let y = 10; y < 256; y += 6) { g.beginPath(); g.moveTo(8, y); g.lineTo(120, y + R(-2, 2)); g.stroke(); }
+  g.fillStyle = '#c9c9c4'; g.fillRect(96, 120, 18, 5); g.fillStyle = '#d8c79a'; g.fillRect(52, 40, 24, 12); return cTex(c); }
+function elevTexture() { const [c, g] = cnv(256, 256); g.fillStyle = '#8b8f93'; g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 2) { g.fillStyle = `rgba(255,255,255,${R(0, .08)})`; g.fillRect(0, y, 256, 1); }
+  g.fillStyle = '#3a3d40'; g.fillRect(126, 0, 4, 256); g.fillStyle = '#d9d9d9'; g.fillRect(0, 0, 256, 10); g.fillRect(0, 0, 10, 256); g.fillRect(246, 0, 10, 256); return cTex(c); }
+function floralTexture() { const [c, g] = cnv(256, 448); g.beginPath(); g.moveTo(0, 448); g.lineTo(0, 128); g.arc(128, 128, 128, Math.PI, 0); g.lineTo(256, 448); g.closePath(); g.save(); g.clip();
+  g.fillStyle = '#e8ddd0'; g.fillRect(0, 0, 256, 448);
+  for (let k = 0; k < 140; k++) { g.save(); g.translate(R(0, 256), R(0, 448)); g.rotate(R(0, 6.3)); const l = R(12, 34);
+    g.fillStyle = shade(pick(['#6f8f6a', '#94ab84', '#c98d8d', '#b9a07a', '#7d9a86']), .15); g.beginPath(); g.ellipse(0, 0, l, l * R(.25, .45), 0, 0, 6.3); g.fill(); g.restore(); }
+  g.restore(); return cTex(c); }
+M.plasterDS = pbr('painted_plaster_wall', 2.0, { color: 0xf7f5f0, normalScale: 0.6, side: THREE.DoubleSide });
+M.wallIn = pbr('painted_plaster_wall', 2.0, { color: 0xf1ebe0, normalScale: 0.4, side: THREE.DoubleSide, envMapIntensity: 0.35, emissive: 0xfff0d8, emissiveIntensity: 0.32 });
+M.ceil = std({ color: 0xf6f4ef, roughness: 0.95, side: THREE.DoubleSide, envMapIntensity: 0.3, emissive: 0xfff0d8, emissiveIntensity: 0.4 });
+M.corrFloor = lift(pbr('marble_01', 1.5, { color: 0xe6ddcf, roughness: 0.3, envMapIntensity: 0.5, emissive: 0xfff0d8, emissiveIntensity: 0.12 }));
+M.roomFloor = lift(pbr('weathered_planks', 1.6, { color: 0xe7c9a4, envMapIntensity: 0.5, emissive: 0xffe6c8, emissiveIntensity: 0.1 }));
+M.reed = pbr('reed_roof_04', 1.2, { color: 0xf3e6c6, side: THREE.DoubleSide });
+M.oak = std({ color: 0xa47a52, roughness: 0.55 });
+M.black = std({ color: 0x111214, roughness: 0.25 });
+M.beige = std({ color: 0xd9ccb5, roughness: 0.95 });
+M.lamp = std({ color: 0xfff3dd, emissive: 0xffe2b0, emissiveIntensity: 1.6 });
+M.lantern = std({ color: 0xe8d2a0, emissive: 0xffc77a, emissiveIntensity: 1.2, side: THREE.DoubleSide });
+M.door = std({ map: doorTexture(), roughness: 0.5 });
+M.elevDoor = std({ map: elevTexture(), roughness: 0.3, metalness: 0.7 });
+M.floral = std({ map: floralTexture(), alphaTest: 0.5 });
+M.pot = std({ color: 0xd8d2c6, roughness: 0.6 });
+
+// woda: transmisja + pochłanianie (prawo Beera), refrakcja, odbicie nieba
+function waterNormals() { const N = 256, h = new Float32Array(N * N), waves = [];
+  for (let k = 0; k < 28; k++) { const fx = Math.round(R(-7, 7)), fy = Math.round(R(-7, 7)); if (!fx && !fy) continue; waves.push([fx, fy, R(0, 6.283), 1 / Math.hypot(fx, fy)]); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0; for (const w of waves) s += w[3] * Math.sin(6.283185 * (w[0] * x + w[1] * y) / N + w[2]); h[y * N + x] = s; }
+  const d = new Uint8Array(N * N * 4), k = 6;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = h[y * N + (x + 1) % N] - h[y * N + (x - 1 + N) % N], dy = h[((y + 1) % N) * N + x] - h[((y - 1 + N) % N) * N + x];
+    let nx = -dx * k, ny = -dy * k, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l; const i = (y * N + x) * 4;
+    d[i] = (nx * .5 + .5) * 255; d[i + 1] = (ny * .5 + .5) * 255; d[i + 2] = (nz * .5 + .5) * 255; d[i + 3] = 255; }
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.repeat.set(1 / 6, 1 / 6); return t; }
+const WATER_N = waterNormals();
+const waterMat = (atten, dist, depth) => new THREE.MeshPhysicalMaterial({
+  color: 0xffffff, transmission: 1, thickness: depth * 0.35, ior: 1.2, roughness: 0.02, metalness: 0,
+  attenuationColor: atten, attenuationDistance: dist * 0.35, specularIntensity: 1, envMapIntensity: 1,
+  normalMap: WATER_N, normalScale: new THREE.Vector2(0.12, 0.12), emissive: 0x33d0cc, emissiveIntensity: 0 });
+
+// ============================================================================
+// Dane
+// ============================================================================
+const F = DATA.features.map(f => ({ name: f.name, type: f.type, h: f.height_m, ring: ccw(openRing(f.polygon_m)) }));
+F.forEach(f => f.bb = bbox(f.ring));
+const byName = n => F.find(f => f.name === n);
+const BUILD = F.filter(f => f.type === 'building');
+const SOLID = BUILD.filter(f => !f.name.startsWith('Lobby'));
+const POOLS = F.filter(f => f.type === 'pool');
+const ISLANDS = F.filter(f => f.type === 'island');
+const THATCH = F.filter(f => f.type === 'thatch');
+const PLAZAS = F.filter(f => f.type === 'plaza');
+const TEREN = { x0: -124.6, x1: 104.2, y0: -152.5, y1: 20.4 };
+const unionMP = polygonClipping.union(...POOLS.map(p => [p.ring.concat([p.ring[0]])]));
+const WATERS = unionMP.map(poly => { const ring = ccw(openRing(poly[0]));
+  const members = POOLS.filter(p => p.ring.some(([x, y]) => pip(x, y, ring) || nearest(x, y, ring).d < 0.01));
+  const main = members.sort((a, b) => Math.abs(signedArea(b.ring)) - Math.abs(signedArea(a.ring)))[0];
+  const kind = main.name === 'Laguna' ? 'laguna' : main.name.startsWith('Aquapark') ? 'aquapark' : 'basen';
+  const depth = kind === 'laguna' ? 1.1 : kind === 'aquapark' ? 0.6 : 1.2;   // ZASTĘPCZE – Docs/pytania.md P10
+  return { ring, name: members.map(m => m.name).join(' + '), kind, depth, bb: bbox(ring) }; });
+const LOBBY_BB = F.find(f => f.name.startsWith('Lobby')).bb;
+const THATCH_E = THATCH.map(t => ({ ...t, cx: t.bb.cx, cy: t.bb.cy, rx: t.bb.w / 2, ry: t.bb.h / 2 }));
+function inThatch(x, y, m = 0) { for (const t of THATCH_E) { const dx = (x - t.cx) / (t.rx + m), dy = (y - t.cy) / (t.ry + m); if (dx * dx + dy * dy < 1) return t; } return null; }
+function heightAt(x, y) {
+  if (inThatch(x, y, -0.3)) return 0.35;
+  for (const i of ISLANDS) if (pip(x, y, i.ring)) return 0.4;
+  for (const w of WATERS) if (x > w.bb.x0 && x < w.bb.x1 && y > w.bb.y0 && y < w.bb.y1 && pip(x, y, w.ring)) return -w.depth;
+  return 0; }
+function waterAt(x, y) { for (const w of WATERS) if (pip(x, y, w.ring)) return w; return null; }
+const WALKWAYS = [];
+function isFree(x, y, mB = 1.5, mW = 1.5, inTeren = true) {
+  for (const w of WALKWAYS) if (pip(x, y, w)) return false;
+  if (x > LOBBY_BB.x0 - 2 && x < LOBBY_BB.x1 + 2 && y > LOBBY_BB.y0 - 2 && y < LOBBY_BB.y1 + 2) return false;
+  if (inTeren && (x < TEREN.x0 + 1 || x > TEREN.x1 - 1 || y < TEREN.y0 + 0.5 || y > TEREN.y1 - 0.5)) return false;
+  for (const b of BUILD) if (pip(x, y, b.ring) || nearest(x, y, b.ring).d < mB) return false;
+  for (const w of WATERS) if (pip(x, y, w.ring) || nearest(x, y, w.ring).d < mW) return false;
+  for (const i of ISLANDS) if (pip(x, y, i.ring)) return false;
+  if (inThatch(x, y, 1.2)) return false;
+  for (const p of PLAZAS) if (pip(x, y, p.ring)) return false;
+  if (Math.abs(x) < 3 && y < -4 && y > -94) return false;
+  return true; }
+
+// ============================================================================
+// Teren, baseny, wyspy
+// ============================================================================
+const add = (geo, mat, { cast = false, recv = true } = {}) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; scene.add(m); return m; };
+const OUTER = [[TEREN.x0, TEREN.y0], [TEREN.x1, TEREN.y0], [TEREN.x1, TEREN.y1], [TEREN.x0, TEREN.y1]];
+add(flatGeo([[-1500, -1500], [1500, -1500], [1500, 1500], [-1500, 1500]], 0, [OUTER]), M.grassOut);
+add(flatGeo(OUTER, 0, WATERS.map(w => w.ring)), M.ground);
+// ogrody wewnątrz podków – TRAWNIK ZASTĘPCZY (Docs/pytania.md P3)
+const GARDENS = [];
+{ const mp = DATA.features.find(f => f.name === 'Maspalomas Princess').polygon_m.slice(0, 48);
+  GARDENS.push(ccw(mp.concat([[-26.56, -72.2], [-64.69, -72.2]])));
+  const tp = DATA.features.find(f => f.name === 'Tabaiba Princess').polygon_m.slice(0, 48);
+  GARDENS.push(ccw(tp.concat([[64.01, -81.7], [25.88, -81.7]])));
+  for (const gr of GARDENS) { const holes = WATERS.filter(w => w.ring.every(([x, y]) => pip(x, y, gr))).map(w => offsetRing(w.ring, 0.6));
+    add(flatGeo(gr, 0.015, holes), M.lawn); } }
+for (const p of PLAZAS) add(flatGeo(p.ring, 0.012), p.name.startsWith('Plaza') ? M.plaza : M.terracotta);
+
+const WATER_MATS = [];
+for (const w of WATERS) {
+  const floor = w.kind === 'laguna' ? M.lagoonFloor : w.kind === 'aquapark' ? M.aquaTile : M.poolTile;
+  add(flatGeo(w.ring, -w.depth), floor);
+  add(wallGeo(w.ring, -w.depth, 0.04, true), floor);
+  add(ringStrip(w.ring, 0.45, 0.05), M.coping);
+  add(wallGeo(offsetRing(w.ring, 0.45), 0, 0.05), M.coping);
+  const wm = w.kind === 'laguna' ? waterMat(0x78dccb, 2.8, w.depth) : w.kind === 'aquapark' ? waterMat(0x7cc8ee, 3.0, w.depth) : waterMat(0x5fd6c4, 2.6, w.depth);
+  WATER_MATS.push(wm);
+  const s = add(flatGeo(w.ring, -0.12), wm); s.receiveShadow = false; }
+for (const isl of ISLANDS) {
+  const g = new THREE.ExtrudeGeometry(shapeOf(isl.ring), { depth: 1.6, bevelEnabled: false, curveSegments: 1 });
+  g.rotateX(-Math.PI / 2); g.translate(0, -1.2, 0);
+  add(g, [isl.name.startsWith('Wyspa wsch') ? M.soil : M.ground, M.rock], { cast: true });
+  add(ringStrip(isl.ring, -0.4, 0.41), M.coping); }
+
+// ============================================================================
+// Budynki + wnętrza: korytarz środkiem podkowy, wejścia, windy, pokoje wzorcowe
+// Pokoje: ZASTĘPCZE (brak zdjęć pokoi – Docs/pytania.md P12)
+// ============================================================================
+const FLOORS = [3.4, 6.3, 9.2, 12.1], ROOF = 14.6, BAY = 3.6, DEPTH = 1.5, CORR = 1.1, BATH = 3.3, HALL = 1.3;
+const FLOOR_Y = [0, ...FLOORS.map(f => f + 0.22)];
+const CEIL_Y = [3.1, 6.25, 9.15, 12.05, 14.55];
+const LOBBY = byName('Lobby / wejscie').bb, DOOR_Y = LOBBY.y0 + 2.5;
+const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const mid2 = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+function ringParam(r) { const cum = [0]; for (let i = 0; i < r.length; i++) cum.push(cum[i] + dist2(r[i], r[(i + 1) % r.length])); return cum; }
+function projectRing(r, cum, x, y) { let best = Infinity, bs = 0;
+  for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)), d = (a[0] + t * dx - x) ** 2 + (a[1] + t * dy - y) ** 2;
+    if (d < best) { best = d; bs = cum[i] + t * Math.sqrt(L); } } return bs; }
+// oś skrzydła: noga A -> łuk przez północ -> noga B (z obrysu w site_data.json)
+function makeCL(P) { const n = P.length, c = mid2(P[0], P[47]), rIn = dist2(P[0], c), rOut = dist2(P[50], c), rc = (rIn + rOut) / 2;
+  let a0 = Math.atan2(P[47][1] - c[1], P[47][0] - c[0]), a1 = Math.atan2(P[0][1] - c[1], P[0][0] - c[0]); if (a1 < a0) a1 += 2 * Math.PI;
+  const pts = [mid2(P[48], P[49])];
+  for (let k = 0; k <= 48; k++) { const a = a0 + (a1 - a0) * k / 48; pts.push([c[0] + rc * Math.cos(a), c[1] + rc * Math.sin(a)]); }
+  pts.push(mid2(P[n - 3], P[n - 2]));
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist2(pts[i], pts[i - 1]));
+  const segN = []; for (let i = 0; i < pts.length - 1; i++) { const dx = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], l = Math.hypot(dx, dy); segN.push([-dy / l, dx / l]); }
+  const vn = pts.map((_, i) => { const a = segN[Math.max(0, i - 1)], b = segN[Math.min(segN.length - 1, i)], x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y); return [x / l, y / l]; });
+  const halfW = dist2(P[48], P[49]) / 2;
+  return { pts, cum, vn, len: cum[cum.length - 1], halfW, hc: halfW - DEPTH, apexS: cum[25] }; }
+function at(cl, s, o = 0) { s = Math.max(0, Math.min(cl.len, s)); let i = 0; while (i < cl.pts.length - 2 && cl.cum[i + 1] < s) i++;
+  const t = (s - cl.cum[i]) / (cl.cum[i + 1] - cl.cum[i]), a = cl.pts[i], b = cl.pts[i + 1];
+  let nx = cl.vn[i][0] + (cl.vn[i + 1][0] - cl.vn[i][0]) * t, ny = cl.vn[i][1] + (cl.vn[i + 1][1] - cl.vn[i][1]) * t; const l = Math.hypot(nx, ny); nx /= l; ny /= l;
+  return [a[0] + (b[0] - a[0]) * t + nx * o, a[1] + (b[1] - a[1]) * t + ny * o, nx, ny]; }
+function projectCL(cl, x, y) { let best = Infinity, bs = 0;
+  for (let i = 0; i < cl.pts.length - 1; i++) { const a = cl.pts[i], b = cl.pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)), d = (a[0] + t * dx - x) ** 2 + (a[1] + t * dy - y) ** 2;
+    if (d < best) { best = d; bs = cl.cum[i] + t * Math.sqrt(L); } } return bs; }
+const quadZ = (cl, sa, sb, side, oa, ob) => [at(cl, sa, side * oa), at(cl, sb, side * oa), at(cl, sb, side * ob), at(cl, sa, side * ob)].map(p => [p[0], p[1]]);
+const rotTo = (dx, dy) => Math.atan2(dx, -dy);          // obrót instancji: lokalne +Z -> kierunek (dx, dy) w danych
+// ściana równoległa do osi (offset off po stronie side) z otworami gaps: {a, b, g0, g1} w parametrze s
+function wallCL(cl, side, off, y0, y1, gaps = [], sFrom = 0, sTo = cl.len) { const S = new Strip();
+  const cuts = [sFrom, sTo, ...cl.cum.filter(s => s > sFrom && s < sTo)]; for (const g of gaps) for (const v of [g.a, g.b]) if (v > sFrom && v < sTo) cuts.push(v);
+  cuts.sort((a, b) => a - b);
+  for (let k = 0; k < cuts.length - 1; k++) { const sa = cuts[k], sb = cuts[k + 1]; if (sb - sa < 1e-4) continue;
+    const A = at(cl, sa, side * off), B = at(cl, sb, side * off), sm = (sa + sb) / 2, g = gaps.find(g => sm > g.a && sm < g.b);
+    const na = new THREE.Vector3(-side * A[2], 0, side * A[3]), nb = new THREE.Vector3(-side * B[2], 0, side * B[3]);
+    const spans = g ? [[y0, g.g0], [g.g1, y1]].filter(([p, q]) => q - p > 0.01) : [[y0, y1]];
+    for (const [p, q] of spans) S.quad([V(A, p), V(B, p), V(B, q), V(A, q)], [na, nb, nb, na], [[sa, p], [sb, p], [sb, q], [sa, q]]); }
+  return S.build(); }
+// ściana poprzeczna (stałe s) między offsetami oa i ob (ze znakiem)
+function wallS(cl, s, oa, ob, y0, y1) { const S = new Strip(), A = at(cl, s, oa), B = at(cl, s, ob), n = new THREE.Vector3(A[3], 0, A[2]), L = Math.abs(ob - oa);
+  S.quad([V(A, y0), V(B, y0), V(B, y1), V(A, y1)], [n, n, n, n], [[0, y0], [L, y0], [L, y1], [0, y1]]); return S.build(); }
+// ściana wzdłuż pierścienia z otworami (parametr = długość łuku pierścienia)
+function wallGaps(r, cum, y0, y1, gaps) { const S = new Strip(), vn = vertexNormals(r);
+  for (let i = 0; i < r.length; i++) { const j = (i + 1) % r.length, s0 = cum[i], s1 = cum[i + 1], L = s1 - s0; if (L < 1e-6) continue;
+    const cuts = [s0, s1]; for (const g of gaps) for (const v of [g.a, g.b]) if (v > s0 && v < s1) cuts.push(v); cuts.sort((p, q) => p - q);
+    for (let k = 0; k < cuts.length - 1; k++) { const sa = cuts[k], sb = cuts[k + 1]; if (sb - sa < 1e-4) continue;
+      const ta = (sa - s0) / L, tb = (sb - s0) / L, lp = t => [r[i][0] + (r[j][0] - r[i][0]) * t, r[i][1] + (r[j][1] - r[i][1]) * t];
+      const nn = t => new THREE.Vector3(vn[i][0] * (1 - t) + vn[j][0] * t, 0, -(vn[i][1] * (1 - t) + vn[j][1] * t));
+      const A = lp(ta), B = lp(tb), na = nn(ta), nb = nn(tb), sm = (sa + sb) / 2, g = gaps.find(g => sm > g.a && sm < g.b);
+      const spans = g ? [[y0, g.g0], [g.g1, y1]].filter(([p, q]) => q - p > 0.01) : [[y0, y1]];
+      for (const [p, q] of spans) S.quad([V(A, p), V(B, p), V(B, q), V(A, q)], [na, nb, nb, na], [[sa, p], [sb, p], [sb, q], [sa, q]]); } }
+  return S.build(); }
+const box = (w, h, d, x, y, z, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); return g; };
+const inGap = (gaps, s, m = 0) => gaps.some(g => s > g.a - m && s < g.b + m);
+
+const DIV = [], WINS = [], WINS_LIT = [], INT = [];
+const IL = { doors: [], edoors: [], rooms: [], lamps: [], balcony: [], tables: [] };   // listy instancji wnętrz
+for (const b of SOLID) {
+  const raw = DATA.features.find(f => f.name === b.name).polygon_m, cl = makeCL(raw), isMP = b.name.startsWith('Maspalomas');
+  const door = isMP ? [LOBBY.x0, DOOR_Y] : [LOBBY.x1, DOOR_Y], sL = projectCL(cl, door[0], door[1]), pL = at(cl, sL);
+  const sideL = Math.sign((door[0] - pL[0]) * pL[2] + (door[1] - pL[1]) * pL[3]) || -1;
+  const ents = [{ s: sL, side: sideL, door, kind: 'lobby' }, { s: cl.apexS, side: 1, kind: 'ogród' }];
+  const rooms = []; for (const e of ents) for (const ds of [-4.3, 4.3]) for (const side of [1, -1]) rooms.push({ s0: e.s + ds - BAY / 2, s1: e.s + ds + BAY / 2, side });
+  const core = offsetRing(b.ring, -DEPTH), cum = ringParam(core), total = cum[cum.length - 1];
+  const gaps = [[], [], [], [], []];
+  const cg = (sa, sb, side, f, h) => { const p1 = at(cl, sa, side * cl.hc), p2 = at(cl, sb, side * cl.hc);
+    let a = projectRing(core, cum, p1[0], p1[1]), c = projectRing(core, cum, p2[0], p2[1]); if (a > c) [a, c] = [c, a];
+    const g0 = FLOOR_Y[f], g1 = FLOOR_Y[f] + h;
+    if (c - a > total / 2) { gaps[f].push({ a: c, b: total, g0, g1 }, { a: 0, b: a, g0, g1 }); } else gaps[f].push({ a, b: c, g0, g1 }); };
+  for (const e of ents) cg(e.s - HALL, e.s + HALL, e.side, 0, 2.8);
+  for (let f = 0; f < 5; f++) for (const r of rooms) cg(r.s0 + 0.45, r.s1 - 0.45, r.side, f, 2.35);
+  INT.push({ b, cl, ents, rooms, core, cum, gaps, isMP, elev: ents.map(e => quadZ(cl, e.s - HALL, e.s + HALL, e.side, CORR, 3.6)), zones: [[], [], [], [], []] });
+}
+
+// --- obudowa: płyty balkonów, balustrady, ściana z otworami, dach, ściany działowe, okna ---
+for (const I of INT) { const b = I.b, core = I.core, slabs = [], rails = [], walls = [];
+  for (const y of FLOORS) {
+    slabs.push(ringStrip(core, DEPTH, y + 0.22, 1), ringStrip(core, DEPTH, y, -1), wallGeo(b.ring, y, y + 0.22));
+    slabs.push(wallGeo(offsetRing(b.ring, -0.03), y + 1.1, y + 1.16));
+    rails.push(wallGeo(offsetRing(b.ring, -0.06), y + 0.22, y + 1.1)); }
+  slabs.push(ringStrip(core, DEPTH, ROOF, -1), wallGeo(b.ring, ROOF, ROOF + 1.2), wallGeo(offsetRing(b.ring, -0.3), ROOF + 0.4, ROOF + 1.2, true));
+  add(mergeGeometries(slabs), M.plaster, { cast: true });
+  add(mergeGeometries(rails), M.railGlass);
+  for (let f = 0; f < 5; f++) walls.push(wallGaps(core, I.cum, f ? FLOORS[f - 1] : 0, f < 4 ? FLOORS[f] : ROOF, I.gaps[f]));
+  add(mergeGeometries(walls), M.plasterDS, { cast: true });
+  add(flatGeo(b.ring, ROOF + 0.4), M.roof, { cast: true });
+  for (const s of sampleRing(core, BAY, 0)) { const rs = projectRing(core, I.cum, s.x, s.y);
+    if (!inGap(I.gaps[0], rs, 0.2)) DIV.push({ x: s.x, y: s.y, z: 0, rot: Math.atan2(s.nx, -s.ny), s: 1 }); }
+  for (const s of sampleRing(core, BAY, BAY / 2)) { const rs = projectRing(core, I.cum, s.x, s.y);
+    FLOOR_Y.forEach((y, f) => { if (inGap(I.gaps[f], rs, 1.0)) return;
+      const p = { x: s.x, y: s.y, z: y, rot: Math.atan2(s.nx, -s.ny), s: 1, sx: rnd() < .5 ? -1 : 1 }; (rnd() < 0.45 ? WINS_LIT : WINS).push(p); }); } }
+
+// --- wnętrza ---
+for (const I of INT) { const { cl, ents, rooms, zones } = I, G = { wall: [], fc: [], fr: [], ceil: [] };
+  const corr = [...cl.cum.map(s => at(cl, s, CORR)), ...cl.cum.map(s => at(cl, s, -CORR)).reverse()].map(p => [p[0], p[1]]);
+  for (let f = 0; f < 5; f++) { const y = FLOOR_Y[f], yc = CEIL_Y[f];
+    zones[f].push(corr); G.fc.push(flatGeo(ccw(corr), y + 0.012)); G.ceil.push(flatGeo(ccw(corr), yc));
+    for (const side of [1, -1]) {
+      const gaps = ents.filter(e => e.side === side).map(e => ({ a: e.s - HALL, b: e.s + HALL, g0: y, g1: yc }))
+        .concat(rooms.filter(r => r.side === side).map(r => ({ a: r.s1 - 0.95, b: r.s1 - 0.1, g0: y, g1: y + 2.15 })));
+      G.wall.push(wallCL(cl, side, CORR, y, yc, gaps));
+      for (let s = 1.2; s < cl.len - 1; s += BAY) {                       // zamknięte drzwi pokoi
+        if (ents.some(e => e.side === side && Math.abs(s - e.s) < HALL + 0.7) || rooms.some(r => r.side === side && s > r.s0 - 0.6 && s < r.s1 + 0.6)) continue;
+        const p = at(cl, s, side * (CORR - 0.02)); IL.doors.push({ x: p[0], y: p[1], z: y, rot: rotTo(-side * p[2], -side * p[3]), s: 1 }); }
+    }
+    for (const s of [0, cl.len]) G.wall.push(wallS(cl, s, -CORR, CORR, y, yc));
+    for (let s = 2; s < cl.len - 1; s += 4.5) { const p = at(cl, s); IL.lamps.push({ x: p[0], y: p[1], z: yc - 0.03, rot: 0, s: 1 }); }
+    for (const e of ents) { const out = f === 0 ? cl.halfW + 0.05 : cl.hc - 0.05;
+      const hall = quadZ(cl, e.s - HALL, e.s + HALL, e.side, CORR - 0.05, out); zones[f].push(hall);
+      G.fc.push(flatGeo(ccw(quadZ(cl, e.s - HALL, e.s + HALL, e.side, CORR, f === 0 ? cl.hc : cl.hc)), y + 0.012));
+      G.ceil.push(flatGeo(ccw(quadZ(cl, e.s - HALL, e.s + HALL, e.side, CORR, cl.hc)), yc));
+      for (const sx of [e.s - HALL, e.s + HALL]) G.wall.push(wallS(cl, sx, e.side * CORR, e.side * (f === 0 ? cl.halfW : cl.hc), y, yc));
+      for (const [sx, dir] of [[e.s - HALL + 0.03, 1], [e.s + HALL - 0.03, -1]]) { const p = at(cl, sx, e.side * 2.4); // drzwi windy
+        IL.edoors.push({ x: p[0], y: p[1], z: y, rot: rotTo(dir * p[3], -dir * p[2]), s: 1 }); }
+      const pl = at(cl, e.s, e.side * 2.4); IL.lamps.push({ x: pl[0], y: pl[1], z: yc - 0.03, rot: 0, s: 1 }); }
+    for (const r of rooms) { const sm = (r.s0 + r.s1) / 2;
+      const main = quadZ(cl, r.s0 + 0.05, r.s1 - 0.05, r.side, BATH, cl.hc - 0.05), hall = quadZ(cl, r.s1 - 1.0, r.s1 - 0.05, r.side, CORR - 0.05, BATH + 0.1);
+      zones[f].push(main, hall);
+      if (f > 0) zones[f].push(quadZ(cl, r.s0 + 0.2, r.s1 - 0.2, r.side, cl.hc - 0.1, cl.halfW - 0.12));
+      G.fr.push(flatGeo(ccw(quadZ(cl, r.s0, r.s1, r.side, CORR, cl.hc)), y + 0.012));
+      G.ceil.push(flatGeo(ccw(quadZ(cl, r.s0, r.s1, r.side, CORR, cl.hc)), yc));
+      G.wall.push(wallS(cl, r.s0, r.side * CORR, r.side * cl.hc, y, yc), wallS(cl, r.s1, r.side * CORR, r.side * cl.hc, y, yc));
+      G.wall.push(wallCL(cl, r.side, BATH, y, yc, [], r.s0, r.s1 - 1.0), wallS(cl, r.s1 - 1.0, r.side * CORR, r.side * BATH, y, yc));
+      const bd = at(cl, r.s1 - 0.97, r.side * 2.2); IL.doors.push({ x: bd[0], y: bd[1], z: y, rot: rotTo(bd[3], -bd[2]), s: 1 });
+      const c = at(cl, sm, r.side * (BATH + cl.hc) / 2), wx = r.side * c[2], wy = r.side * c[3];
+      IL.rooms.push({ x: c[0], y: c[1], z: y, rot: rotTo(wx, wy), s: 1 });
+      IL.lamps.push({ x: c[0], y: c[1], z: yc - 0.03, rot: 0, s: 1 });
+      if (f > 0) { for (const d of [-0.55, 0.55]) { const p = at(cl, sm + d, r.side * (cl.hc + 0.75)); IL.balcony.push({ x: p[0], y: p[1], z: y, rot: rotTo(-wx, -wy), s: 1 }); }
+        const t = at(cl, sm, r.side * (cl.hc + 0.6)); IL.tables.push({ x: t[0], y: t[1], z: y, s: 0.7 }); } } }
+  add(mergeGeometries(G.wall), M.wallIn, { cast: true });
+  add(mergeGeometries(G.fc), M.corrFloor); add(mergeGeometries(G.fr), M.roomFloor); add(mergeGeometries(G.ceil), M.ceil);
+  // zadaszone przejście do lobby + ścieżka do ogrodu (bez roślin)
+  for (const e of ents) { const o = at(cl, e.s, e.side * (cl.halfW + 0.1));
+    const end = e.door || (() => { const p = at(cl, e.s, e.side * (cl.halfW + 5)); return [p[0], p[1]]; })();
+    const dx = end[0] - o[0], dy = end[1] - o[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, px = -uy * 1.6, py = ux * 1.6;
+    WALKWAYS.push([[o[0] + px, o[1] + py], [end[0] + px, end[1] + py], [end[0] - px, end[1] - py], [o[0] - px, o[1] - py]]);
+    if (e.door) { const roof = new THREE.BoxGeometry(L, 0.25, 3.4); roof.rotateY(Math.atan2(dy, dx)); roof.translate((o[0] + end[0]) / 2, 3.2, -(o[1] + end[1]) / 2); add(roof, M.white, { cast: true });
+      for (let t = 1; t < L; t += 3) for (const sg of [-1, 1]) { const c = new THREE.CylinderGeometry(0.1, 0.1, 3.1, 10); c.translate(o[0] + ux * t + px * sg, 1.55, -(o[1] + uy * t + py * sg)); add(c, M.white, { cast: true }); } } } }
+
+// lobby z recepcją (wg g02 – tylko jako podgląd): atrium, ściana szklana ze szprosami, sufit z belek i trzciny
+const LOBBY_WALLS = [];
+{ const bb = LOBBY, H = byName('Lobby / wejscie').h, HC = 11.5, cx = bb.cx;
+  add(flatGeo(byName('Lobby / wejscie').ring, 0.02), M.marble);
+  add(flatGeo([[bb.x1 - 4.4, bb.y0 + 4.2], [bb.x1 - 0.3, bb.y0 + 4.2], [bb.x1 - 0.3, bb.y1 - 0.3], [bb.x1 - 4.4, bb.y1 - 0.3]], 0.03), M.roomFloor);
+  const slab = new THREE.BoxGeometry(bb.w + 1.2, 0.6, bb.h + 1.2); slab.translate(cx, H - 0.3, -bb.cy); add(slab, M.plaster, { cast: true });
+  const reed = new THREE.PlaneGeometry(bb.w, bb.h); reed.rotateX(Math.PI / 2); reed.translate(cx, HC, -bb.cy);
+  { const uv = reed.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * bb.w, uv.getY(i) * bb.h); } add(reed, M.reed);
+  const beams = []; for (let x = bb.x0 + 0.7; x < bb.x1; x += 1.45) { const g = new THREE.BoxGeometry(0.22, 0.5, bb.h); g.translate(x, HC - 0.25, -bb.cy); beams.push(g); }
+  add(mergeGeometries(beams), M.oak);
+  // ściany szklane z otworami: S i N (wejście główne, wyjście do alei), W i E (przejścia do budynków)
+  const sides = [[[bb.x0, bb.y0], [bb.x1, bb.y0], cx, 2.5], [[bb.x0, bb.y1], [bb.x1, bb.y1], cx, 2.5], [[bb.x0, bb.y0], [bb.x0, bb.y1], DOOR_Y, 1.5], [[bb.x1, bb.y0], [bb.x1, bb.y1], DOOR_Y, 1.5]];
+  const mull = [];
+  for (const [a, b, gc, gh] of sides) { const horiz = a[1] === b[1], k = horiz ? 0 : 1, lo = Math.min(a[k], b[k]), hi = Math.max(a[k], b[k]);
+    const P2 = v => horiz ? [v, a[1]] : [a[0], v];
+    for (const [s0, s1] of [[lo, gc - gh], [gc + gh, hi]]) { LOBBY_WALLS.push([P2(s0), P2(s1)]);
+      const len = s1 - s0, m = P2((s0 + s1) / 2), g = new THREE.PlaneGeometry(len, HC); g.rotateY(horiz ? 0 : Math.PI / 2); g.translate(m[0], HC / 2, -m[1]); add(g, M.glass);
+      for (let v = s0; v <= s1 + 0.01; v += len / Math.max(1, Math.round(len / 1.5))) { const p = P2(v), c = new THREE.BoxGeometry(0.09, HC, 0.16); if (!horiz) c.rotateY(Math.PI / 2); c.translate(p[0], HC / 2, -p[1]); mull.push(c); }
+      for (const hh of [3.2, 6.0, 8.8, HC - 0.05]) { const c = new THREE.BoxGeometry(len, 0.09, 0.14); if (!horiz) c.rotateY(Math.PI / 2); c.translate(m[0], hh, -m[1]); mull.push(c); } }
+    const top = P2(gc), lint = new THREE.BoxGeometry(gh * 2, HC - 3.2, 0.05); if (!horiz) lint.rotateY(Math.PI / 2); lint.translate(top[0], 3.2 + (HC - 3.2) / 2, -top[1]); add(lint, M.glass); }
+  add(mergeGeometries(mull), M.truss);
+  // galeria nad recepcją (pas na 4,6 m) z balustradą
+  const gal = new THREE.BoxGeometry(2.2, 0.35, bb.h - 4.5); gal.translate(bb.x1 - 1.1, 4.6, -(bb.y0 + 4.2 + (bb.h - 4.5) / 2)); add(gal, M.plaster, { cast: true });
+  const galR = new THREE.PlaneGeometry(bb.h - 4.5, 1.0); galR.rotateY(Math.PI / 2); galR.translate(bb.x1 - 2.2, 5.3, -(bb.y0 + 4.2 + (bb.h - 4.5) / 2)); add(galR, M.railGlass);
+  // ściana z drewnianych lameli z łukowymi niszami + 3 lady recepcji
+  const slats = []; for (let y = bb.y0 + 4.3; y < bb.y1 - 0.3; y += 0.13) { const g = new THREE.BoxGeometry(0.06, 4.4, 0.05); g.translate(bb.x1 - 0.35, 2.2, -y); slats.push(g); }
+  add(mergeGeometries(slats), M.oak, { cast: true });
+  const back = new THREE.PlaneGeometry(bb.h - 4.6, 4.4); back.rotateY(-Math.PI / 2); back.translate(bb.x1 - 0.31, 2.2, -(bb.y0 + 4.25 + (bb.h - 4.6) / 2)); add(back, M.darkWood);
+  for (let k = 0; k < 3; k++) { const yc = bb.y0 + 5.6 + k * 2.2;
+    const n = new THREE.PlaneGeometry(1.4, 2.6); n.rotateY(-Math.PI / 2); n.translate(bb.x1 - 0.4, 1.6, -yc); add(n, M.floral);
+    add(box(0.8, 1.05, 1.7, bb.x1 - 2.6, 0.525, -yc), M.white, { cast: true }); add(box(0.95, 0.05, 1.8, bb.x1 - 2.6, 1.08, -yc), M.oak);
+    add(box(0.82, 0.03, 1.72, bb.x1 - 2.6, 0.03, -yc), M.lamp); }
+  // lampiony z rattanu
+  for (const [x, y, h] of [[bb.x0 + 3, bb.y0 + 4, 6], [bb.x0 + 4.5, bb.y0 + 7, 5.2], [bb.x0 + 2.5, bb.y1 - 2, 6.5], [cx, bb.y1 - 3, 5.6], [cx - 1, bb.y0 + 6, 6.2]]) {
+    const l = new THREE.CylinderGeometry(0.38, 0.32, 0.9, 16, 1, true); l.translate(x, h, -y); add(l, M.lantern);
+    const cord = new THREE.CylinderGeometry(0.01, 0.01, HC - h - 0.45, 4); cord.translate(x, h + 0.45 + (HC - h - 0.45) / 2, -y); add(cord, M.black); } }
+
+
+// pawilony i altany pod strzechą
+const PAVILIONS = [];
+for (const t of THATCH_E) {
+  const big = t.name.startsWith('Pawilon'), eave = big ? 2.7 : 2.4, apex = t.h, rx = t.rx, ry = t.ry, cx = t.cx, cz = -t.cy;
+  const roofMat = big ? M.thatchDark : M.thatchStraw;
+  const deck = new THREE.CylinderGeometry(1, 1, 1.65, 48); deck.scale(rx * 0.97, 1, ry * 0.97); deck.translate(cx, -0.475, cz);
+  { const uv = deck.attributes.uv, p = deck.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i), p.getZ(i) + p.getY(i)); }
+  add(deck, [M.rock, M.deck, M.deck], { cast: true });
+  const roof = new THREE.ConeGeometry(1, 1, 48, 6, true); roof.scale(rx * 1.12, apex - eave, ry * 1.12); roof.translate(cx, eave + (apex - eave) / 2 + 0.35, cz);
+  { const uv = roof.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2 * Math.PI * rx * 1.12, uv.getY(i) * Math.hypot(apex - eave, rx)); }
+  add(roof, roofMat, { cast: true });
+  const fringe = new THREE.CylinderGeometry(rx * 1.12, rx * 1.14, 0.35, 48, 1, true); fringe.scale(1, 1, ry / rx); fringe.translate(cx, eave + 0.2, cz);
+  { const uv = fringe.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2 * Math.PI * rx, uv.getY(i) * 0.35); }
+  add(fringe, roofMat, { cast: true });
+  const nPost = big ? 12 : 8;
+  for (let k = 0; k < nPost; k++) { const a = k / nPost * Math.PI * 2, p = new THREE.CylinderGeometry(0.11, 0.13, eave + 0.1, 10);
+    p.translate(cx + Math.sin(a) * rx * 0.9, 0.35 + eave / 2, cz + Math.cos(a) * ry * 0.9); add(p, M.darkWood, { cast: true }); }
+  const th0 = Math.atan2(0 - t.cx, -(-90 - t.cy)), gap = big ? 0.7 : 0.9;
+  const wall = new THREE.CylinderGeometry(1, 1, eave - 0.1, 64, 1, true, th0 + gap / 2, Math.PI * 2 - gap);
+  wall.scale(rx * 0.9, 1, ry * 0.9); wall.translate(cx, 0.35 + (eave - 0.1) / 2, cz);
+  add(wall, t.name.startsWith('Altana przy') ? M.panelCream : M.curtain);
+  PAVILIONS.push({ t, big }); }
+
+// ============================================================================
+// Modele roślin i mebli (instancjonowane)
+// ============================================================================
+function multi(parts) { const byMat = new Map();
+  for (const { g, m } of parts) { if (!byMat.has(m)) byMat.set(m, []); byMat.get(m).push(g.index ? g.toNonIndexed() : g); }
+  const geos = [], mats = []; for (const [m, gs] of byMat) { geos.push(mergeGeometries(gs)); mats.push(m); }
+  return { geo: mergeGeometries(geos, true), mats }; }
+function trunkGeo(H, r0, r1, lean, { bulge = 0, swell = 0 } = {}) {
+  const g = new THREE.CylinderGeometry(r1, r0, H, 14, 24, true); g.translate(0, H / 2, 0);
+  const p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const t = p.getY(i) / H, k = 1 + bulge * Math.sin(Math.PI * Math.min(1, t * 1.3)) + swell * Math.pow(1 - t, 6);
+    p.setX(i, p.getX(i) * k + lean * t * t * H); p.setZ(i, p.getZ(i) * k); uv.setXY(i, uv.getX(i) * 2 * Math.PI * r0, t * H); }
+  return g; }
+function frondGeo(len, w, elev, droop, fold) { const g = new THREE.PlaneGeometry(w, 1, 4, 14), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), t = p.getY(i) + 0.5, s = t * len;
+    p.setXYZ(i, x * (1 - 0.3 * t), s * Math.sin(elev) - droop * len * t * t + Math.abs(x) * fold, s * Math.cos(elev)); }
+  g.computeVertexNormals(); const n = g.attributes.normal;   // normalne ku górze – miękkie światło jak w koronie
+  for (let i = 0; i < n.count; i++) { const v = new THREE.Vector3(n.getX(i), Math.abs(n.getY(i)), n.getZ(i)).multiplyScalar(0.35).add(new THREE.Vector3(0, 0.65, 0)).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+  return g; }
+function crown(n, top, o) { const out = [];
+  for (let k = 0; k < n; k++) { const g = frondGeo(R(o.len[0], o.len[1]), o.w, R(o.elev[0], o.elev[1]), R(o.droop[0], o.droop[1]), o.fold);
+    g.rotateY(k / n * Math.PI * 2 + R(-.2, .2)); g.translate(top.x, top.y, top.z); out.push(g); } return out; }
+function sphereNormals(g, c) { const p = g.attributes.position, n = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3(p.getX(i) - c.x, (p.getY(i) - c.y) * 1.3, p.getZ(i) - c.z).normalize(); n.setXYZ(i, v.x, v.y, v.z); } return g; }
+
+const MODELS = {};
+MODELS.coconut = [0, 1, 2, 3].map(() => { const H = R(8, 13), lean = R(0.015, 0.045), top = new THREE.Vector3(lean * H, H, 0), parts = [];
+  parts.push({ g: trunkGeo(H, 0.2, 0.15, lean, { swell: 0.8 }), m: M.coconutTrunk });
+  for (const g of crown(18, top, { len: [3.6, 4.6], w: 1.3, elev: [-0.15, 0.85], droop: [0.3, 0.6], fold: -0.35 })) parts.push({ g, m: M.frond });
+  for (let k = 0; k < 7; k++) { const s = new THREE.SphereGeometry(0.13, 8, 6); s.translate(top.x + R(-.3, .3), H - 0.35 + R(-.15, .1), R(-.3, .3)); parts.push({ g: s, m: M.nut }); }
+  return multi(parts); });
+MODELS.royal = [0, 1, 2].map(() => { const H = R(13, 17), shaft = new THREE.CylinderGeometry(0.25, 0.3, 2.3, 14, 1, true); shaft.translate(0, H + 1.15, 0);
+  const top = new THREE.Vector3(0, H + 2.2, 0);
+  return multi([{ g: trunkGeo(H, 0.36, 0.28, 0, { bulge: 0.18, swell: 0.3 }), m: M.royalTrunk }, { g: shaft, m: M.crownshaft },
+    ...crown(15, top, { len: [3.8, 4.6], w: 1.5, elev: [0.2, 1.2], droop: [0.3, 0.6], fold: -0.2 }).map(g => ({ g, m: M.frond }))]); });
+function fanOfPaddles(n, H, len, spread, planeYaw = 0) { const out = [];
+  for (let k = 0; k < n; k++) { const a = -spread + 2 * spread * k / Math.max(1, n - 1) + R(-.05, .05);
+    const g = new THREE.PlaneGeometry(0.85 * len / 5, len, 1, 4); g.translate(0, len / 2, 0);
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) / len; p.setZ(i, p.getZ(i) + t * t * 0.35 * len * Math.abs(Math.sin(a))); }
+    g.rotateZ(a); g.rotateY(planeYaw + R(-.08, .08)); g.translate(0, H, 0); g.computeVertexNormals(); out.push(g); } return out; }
+MODELS.ravenala = [0, 1].map(() => { const H = R(3, 5);
+  return multi([{ g: trunkGeo(H, 0.24, 0.2, 0, { swell: 0.4 }), m: M.washTrunk }, ...fanOfPaddles(22, H, 5.2, 1.3).map(g => ({ g, m: M.paddle }))]); });
+MODELS.strelitzia = [0, 1].map(() => { const parts = [];
+  for (let s = 0; s < 6; s++) { const H = R(1.0, 4.2), ox = R(-0.9, 0.9), oz = R(-0.9, 0.9);
+    const t = trunkGeo(H, 0.1, 0.08, 0); t.translate(ox, 0, oz); parts.push({ g: t, m: M.washTrunk });
+    for (const g of fanOfPaddles(7, H, R(2.2, 2.9), 1.0, R(0, 3.14))) { g.translate(ox, 0, oz); parts.push({ g, m: M.paddle }); } }
+  return multi(parts); });
+MODELS.washingtonia = [0, 1].map(() => { const H = R(10, 16), parts = [{ g: trunkGeo(H, 0.38, 0.32, 0, { swell: 0.5 }), m: M.washTrunk }];
+  const sk = new THREE.ConeGeometry(0.95, 2.8, 16, 1, true); sk.translate(0, H - 1.1, 0); parts.push({ g: sk, m: M.skirt });
+  for (let k = 0; k < 24; k++) { const g = new THREE.PlaneGeometry(2.1, 2.1); g.translate(0, 2.0, 0); g.rotateX(R(0.35, 1.4)); g.rotateY(k / 24 * Math.PI * 2 + R(-.1, .1)); g.translate(0, H, 0); parts.push({ g, m: M.fan }); }
+  return multi(parts); });
+MODELS.bush = (() => { const parts = [], c = new THREE.Vector3(0, 0.7, 0);
+  for (let k = 0; k < 34; k++) { const g = new THREE.PlaneGeometry(R(0.9, 1.3), R(0.9, 1.3)); g.rotateX(R(0, 6.3)); g.rotateY(R(0, 6.3));
+    const d = new THREE.Vector3(R(-1, 1), R(-0.4, 1), R(-1, 1)).normalize().multiplyScalar(R(0.2, 0.75)); g.translate(d.x, 0.7 + d.y * 0.8, d.z);
+    parts.push({ g: sphereNormals(g, c), m: M.leaves }); }
+  return multi(parts); })();
+MODELS.lounger = multi([{ g: box(0.66, 0.07, 1.25, 0, 0.32, -0.25), m: M.white }, { g: box(0.66, 0.06, 0.8, 0, 0.62, 0.62, -0.9), m: M.white },
+  ...[[-0.28, -0.8], [0.28, -0.8], [-0.28, 0.6], [0.28, 0.6]].map(([x, z]) => ({ g: box(0.05, 0.3, 0.05, x, 0.15, z), m: M.alu }))]);
+MODELS.umbrellaWhite = (() => { const pole = new THREE.CylinderGeometry(0.03, 0.03, 2.5, 6); pole.translate(0, 1.25, 0);
+  const c = new THREE.ConeGeometry(1.5, 0.5, 16, 1, true); c.translate(0, 2.55, 0); return multi([{ g: pole, m: M.alu }, { g: c, m: M.fabric }]); })();
+MODELS.umbrellaThatch = (() => { const pole = new THREE.CylinderGeometry(0.06, 0.06, 2.5, 6); pole.translate(0, 1.25, 0);
+  const c = new THREE.ConeGeometry(1.6, 0.9, 20, 1, true); c.translate(0, 2.7, 0);
+  { const uv = c.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 10, uv.getY(i) * 1.8); }
+  return multi([{ g: pole, m: M.darkWood }, { g: c, m: M.thatchStraw }]); })();
+MODELS.bali = (() => { const parts = [], S = 2.2, Hh = 2.35;
+  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { parts.push({ g: box(0.07, Hh, 0.07, x * S / 2, Hh / 2, z * S / 2), m: M.alu });
+    const cu = new THREE.CylinderGeometry(0.1, 0.18, 2.1, 10); cu.translate(x * (S / 2 - 0.12), 1.15, z * (S / 2 - 0.12)); parts.push({ g: cu, m: M.fabric }); }
+  for (const [w, d, x, z] of [[S, 0.07, 0, -S / 2], [S, 0.07, 0, S / 2], [0.07, S, -S / 2, 0], [0.07, S, S / 2, 0]]) parts.push({ g: box(w, 0.07, d, x, Hh, z), m: M.alu });
+  parts.push({ g: box(S - 0.1, 0.03, S - 0.1, 0, Hh + 0.04, 0), m: M.fabric }, { g: box(2.05, 0.3, 2.05, 0, 0.15, 0), m: M.alu },
+    { g: box(1.95, 0.2, 1.95, 0, 0.4, 0), m: M.cushion }, { g: box(1.9, 0.5, 0.25, 0, 0.7, 0.85, 0.35), m: M.cushion });
+  return multi(parts); })();
+MODELS.chair = multi([{ g: box(0.5, 0.08, 0.5, 0, 0.45, 0), m: M.rattan }, { g: box(0.5, 0.5, 0.07, 0, 0.72, -0.24), m: M.rattan },
+  ...[[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]].map(([x, z]) => ({ g: box(0.04, 0.45, 0.04, x, 0.22, z), m: M.rattan }))]);
+MODELS.table = (() => { const t = new THREE.CylinderGeometry(0.45, 0.45, 0.04, 20); t.translate(0, 0.75, 0);
+  const s = new THREE.CylinderGeometry(0.05, 0.25, 0.75, 8); s.translate(0, 0.37, 0); return multi([{ g: t, m: M.white }, { g: s, m: M.darkWood }]); })();
+MODELS.divider = { geo: (() => { const g = new THREE.BoxGeometry(0.18, ROOF, DEPTH); g.translate(0, ROOF / 2, DEPTH / 2); return g; })(), mats: [M.plaster] };
+const winGeo = (() => { const g = new THREE.PlaneGeometry(2.1, 2.25); g.translate(0, 1.125 + 0.03, 0.04); return g; })();
+
+const D = new THREE.Object3D();
+function instanced(model, list, { cast = true } = {}) { if (!list.length) return null;
+  const m = new THREE.InstancedMesh(model.geo, model.mats.length === 1 ? model.mats[0] : model.mats, list.length);
+  list.forEach((p, i) => { D.position.set(p.x, p.z ?? heightAt(p.x, p.y), -p.y); D.rotation.set(0, p.rot ?? R(0, 6.283), 0);
+    const s = p.s ?? R(0.88, 1.12); D.scale.set(s * (p.sx ?? 1), s, s); D.updateMatrix(); m.setMatrixAt(i, D.matrix); if (p.color) m.setColorAt(i, p.color); });
+  m.castShadow = cast; m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m); return m; }
+instanced(MODELS.divider, DIV);
+instanced({ geo: winGeo, mats: [M.win] }, WINS, { cast: false });
+instanced({ geo: winGeo, mats: [M.winLit] }, WINS_LIT, { cast: false });
+
+// --- instancje wnętrz ---
+{ const door = new THREE.PlaneGeometry(0.95, 2.1); door.translate(0, 1.05, 0.01);
+  instanced({ geo: door, mats: [M.door] }, IL.doors, { cast: false });
+  const ed = new THREE.PlaneGeometry(1.7, 2.2); ed.translate(0, 1.1, 0.01); instanced({ geo: ed, mats: [M.elevDoor] }, IL.edoors, { cast: false });
+  instanced({ geo: new THREE.BoxGeometry(0.7, 0.04, 0.7), mats: [M.lamp] }, IL.lamps, { cast: false });
+  const D2 = 2.9, room = multi([   // lokalnie: +Z = okno, środek strefy dziennej
+    { g: box(2.0, 0.4, 1.7, -0.8, 0.2, -0.4), m: M.oak }, { g: box(1.95, 0.24, 1.66, -0.82, 0.52, -0.4), m: M.fabric },
+    { g: box(0.42, 0.16, 0.62, -1.52, 0.72, -0.82), m: M.cushion }, { g: box(0.42, 0.16, 0.62, -1.52, 0.72, 0.02), m: M.cushion },
+    { g: box(0.08, 1.2, 2.1, -1.76, 0.6, -0.4), m: M.oak },
+    { g: box(0.45, 0.5, 0.42, -1.55, 0.25, -1.55), m: M.oak }, { g: box(0.45, 0.5, 0.42, -1.55, 0.25, 0.75), m: M.oak },
+    { g: box(0.22, 0.3, 0.22, -1.55, 0.65, -1.55), m: M.lamp }, { g: box(0.22, 0.3, 0.22, -1.55, 0.65, 0.75), m: M.lamp },
+    { g: box(0.45, 0.75, 1.5, 1.55, 0.375, -0.8), m: M.oak }, { g: box(0.05, 0.65, 1.15, 1.76, 1.35, -0.8), m: M.black },
+    { g: box(0.8, 0.42, 0.8, 1.15, 0.21, D2 - 0.9), m: M.beige }, { g: box(0.8, 0.5, 0.14, 1.15, 0.67, D2 - 0.55), m: M.beige },
+    { g: box(0.6, 0.05, 0.6, 0.1, 0.55, D2 - 0.9), m: M.oak }, { g: box(0.06, 0.5, 0.06, 0.1, 0.27, D2 - 0.9), m: M.black },
+    { g: box(0.65, 2.5, 0.04, -1.45, 1.25, D2 - 0.05), m: M.fabric }, { g: box(0.65, 2.5, 0.04, 1.45, 1.25, D2 - 0.05), m: M.fabric }]);
+  instanced(room, IL.rooms);
+  instanced(MODELS.chair, IL.balcony); instanced(MODELS.table, IL.tables);
+  // lobby: fotele, stoliki, rośliny w donicach
+  const arm = multi([{ g: box(0.8, 0.42, 0.8, 0, 0.21, 0), m: M.beige }, { g: box(0.8, 0.55, 0.14, 0, 0.7, -0.35), m: M.beige },
+    { g: box(0.12, 0.25, 0.8, -0.4, 0.5, 0), m: M.beige }, { g: box(0.12, 0.25, 0.8, 0.4, 0.5, 0), m: M.beige }]);
+  const bb = LOBBY, A = [], T = [], PL2 = [], POTS = [];
+  for (const [cx, cy] of [[bb.x0 + 3.2, bb.y0 + 5.2], [bb.x0 + 3.2, bb.y1 - 2.6], [bb.cx - 0.5, bb.y1 - 2.4]]) {
+    T.push({ x: cx, y: cy, z: 0.02, s: 1 }); for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) A.push({ x: cx + Math.sin(a) * 1.3, y: cy - Math.cos(a) * 1.3, z: 0.02, rot: a, s: 1 }); }
+  instanced(arm, A); instanced(MODELS.table, T);
+  for (const [x, y] of [[bb.x0 + 0.8, bb.y0 + 0.8], [bb.x0 + 0.8, bb.y1 - 0.8], [bb.x1 - 4.8, bb.y1 - 0.8], [bb.cx - 3.5, bb.y0 + 0.8], [bb.cx + 3.5, bb.y0 + 0.8], [bb.x1 - 4.6, bb.y0 + 4.6]]) {
+    POTS.push({ x, y, z: 0.02, s: 1 }); PL2.push({ x, y, z: 0.35, s: 0.75, color: new THREE.Color().setHSL(.27, .4, .6) }); }
+  const pot = new THREE.CylinderGeometry(0.4, 0.3, 0.6, 16); pot.translate(0, 0.3, 0); instanced({ geo: pot, mats: [M.pot] }, POTS);
+  instanced(MODELS.bush, PL2); }
+
+// ============================================================================
+// Rozmieszczenie roślin i mebli
+// ============================================================================
+const PL = { coconut: [], royal: [], ravenala: [], strelitzia: [], washingtonia: [] };
+const taken = [];
+const spaced = (x, y, d) => taken.every(t => (t[0] - x) ** 2 + (t[1] - y) ** 2 > d * d);
+const leafTint = () => new THREE.Color().setHSL(R(.2, .26), R(.2, .45), R(.55, .75));
+function plant(kind, x, y) { PL[kind].push({ x, y, color: leafTint() }); taken.push([x, y]); }
+function insideScatter(ring, n, kinds, edge = 1.0, spacing = 1.7) { let tries = 0, placed = 0; const bb = bbox(ring);
+  while (placed < n && tries++ < 4000) { const x = R(bb.x0, bb.x1), y = R(bb.y0, bb.y1);
+    if (!pip(x, y, ring) || nearest(x, y, ring).d < edge || !spaced(x, y, spacing)) continue; plant(pick(kinds), x, y); placed++; } }
+const lagoon = WATERS.find(w => w.kind === 'laguna');
+for (let x = -52; x < 46; x += R(4.2, 5.6)) plant('coconut', x, -150.4 + R(-.4, .4));
+for (const s of sampleRing(lagoon.ring, 8.5)) { const x = s.x + s.nx * R(2.6, 4.0), y = s.y + s.ny * R(2.6, 4.0);
+  if (isFree(x, y, 2.0, 2.0) && spaced(x, y, 3)) plant(rnd() < 0.6 ? 'coconut' : 'royal', x, y); }
+const iC = byName('Wyspa centralna (lozka balijskie)'), iM = byName('Wyspa mala'), iE = byName('Wyspa wschodnia');
+for (const s of sampleRing(offsetRing(iC.ring, -1.3), 4.0)) plant(rnd() < .5 ? 'ravenala' : 'strelitzia', s.x, s.y);
+insideScatter(iE.ring, 9, ['royal'], 1.2, 1.8); insideScatter(iE.ring, 3, ['coconut'], 1.0, 1.6);
+insideScatter(iM.ring, 3, ['coconut', 'royal'], 1.2, 2.0); insideScatter(iM.ring, 2, ['strelitzia'], 1.0, 1.6);
+for (const gr of GARDENS) { let n = 0, tries = 0; const bb = bbox(gr);      // ZASTĘPCZO (P3)
+  while (n < 24 && tries++ < 3000) { const x = R(bb.x0, bb.x1), y = R(bb.y0, bb.y1);
+    if (pip(x, y, gr) && isFree(x, y, 2.5, 2.0) && spaced(x, y, 3.2)) { plant(pick(['royal', 'coconut', 'coconut', 'ravenala', 'strelitzia']), x, y); n++; } } }
+for (const w of WATERS.filter(w => w.kind === 'aquapark')) for (const s of sampleRing(w.ring, 7)) {
+  const x = s.x + s.nx * 3.2, y = s.y + s.ny * 3.2; if (isFree(x, y, 2, 2) && spaced(x, y, 3)) plant('washingtonia', x, y); }
+// pas zieleni wokół działki – zamyka widok (poza obrysem resortu)
+for (const s of sampleRing([[TEREN.x0 - 3, TEREN.y0 - 3], [TEREN.x1 + 3, TEREN.y0 - 3], [TEREN.x1 + 3, TEREN.y1 + 3], [TEREN.x0 - 3, TEREN.y1 + 3]], 6.5)) {
+  const x = s.x + R(-1.5, 1.5), y = s.y + R(-1.5, 1.5); if (spaced(x, y, 3)) plant(pick(['washingtonia', 'washingtonia', 'coconut', 'royal']), x, y); }
+for (const k of Object.keys(PL)) { const models = MODELS[k]; models.forEach((mdl, vi) => instanced(mdl, PL[k].filter((_, i) => i % models.length === vi))); }
+
+// krzewy (kępy liści)
+{ const list = []; let tries = 0; const tint = () => new THREE.Color().setHSL(R(.2, .3), R(.25, .5), R(.5, .8));
+  while (list.length < 520 && tries++ < 25000) { const x = R(TEREN.x0, TEREN.x1), y = R(TEREN.y0, TEREN.y1); let ok = false;
+    const nb = BUILD.some(b => { const n = nearest(x, y, b.ring); return n.d > 0.9 && n.d < 2.6 && !pip(x, y, b.ring); });
+    if (nb && isFree(x, y, 0.9, 1.5)) ok = true; else if (GARDENS.some(g => pip(x, y, g)) && isFree(x, y, 2, 1.2) && rnd() < .6) ok = true;
+    if (ok && spaced(x, y, 1.0)) list.push({ x, y, s: R(0.7, 1.5), color: tint() }); }
+  for (const isl of ISLANDS) for (const s of sampleRing(offsetRing(isl.ring, -0.9), 1.4)) list.push({ x: s.x, y: s.y, s: R(.6, 1.0), color: tint() });
+  for (let x = -53; x < 46; x += 1.1) list.push({ x, y: -152.0 + R(-.2, .2), s: R(1.0, 1.2), color: tint() });   // żywopłot przy plaży (zdj. 08)
+  instanced(MODELS.bush, list); }
+
+// leżaki i parasole
+{ const L = [], UW = [], UT = [], P = byName('Plaza z lezakami').bb;
+  for (const y of [P.y1 - 2.2, P.y1 - 5.2, P.y1 - 8.0]) for (let x = P.x0 + 1.5, k = 0; x < P.x1 - 1.5; x += 2.5, k++) {
+    L.push({ x: x - 0.45, y, rot: 0, s: 1 }, { x: x + 0.45, y, rot: 0, s: 1 }); (k % 3 === 1 ? UT : UW).push({ x, y: y + 0.6, s: 1 }); }
+  for (const w of WATERS) for (const s of sampleRing(w.ring, 1.15)) { const x = s.x + s.nx * 2.3, y = s.y + s.ny * 2.3;
+    if (isFree(x, y, 1.2, 1.0) && spaced(x, y, 0.9) && rnd() < 0.8) L.push({ x, y, rot: Math.atan2(s.nx, -s.ny), s: 1 }); }
+  instanced(MODELS.lounger, L); instanced(MODELS.umbrellaWhite, UW); instanced(MODELS.umbrellaThatch, UT); }
+instanced(MODELS.bali, [[-4.2, 2.2, 0], [0, 2.4, 0], [4.2, 2.2, 0], [-4.2, -2.2, Math.PI], [0, -2.4, Math.PI], [4.2, -2.2, Math.PI]]
+  .map(([dx, dy, r]) => ({ x: iC.bb.cx + dx, y: iC.bb.cy + dy, rot: r, s: 1 }))
+  .concat([[-1.4, 0], [1.6, 0]].map(([dx, dy]) => ({ x: iM.bb.cx + dx, y: iM.bb.cy + dy, rot: R(0, 6.28), s: 1 }))));
+{ const T = [];
+  for (const { t, big } of PAVILIONS) { const n = big ? 10 : 6;
+    for (let k = 0; k < n; k++) { const a = k / n * 6.283; T.push({ x: t.cx + Math.sin(a) * t.rx * 0.58, y: t.cy + Math.cos(a) * t.ry * 0.58, z: 0.35, s: 1 }); }
+    const bar = new THREE.CylinderGeometry(big ? 2.2 : 1.6, big ? 2.2 : 1.6, 1.1, 32, 1, true); bar.translate(t.cx, 0.9, -t.cy); add(bar, M.darkWood, { cast: true }); }
+  instanced(MODELS.table, T); }
+{ const S = byName('Scena + amfiteatr').bb, sx0 = S.cx - 7, sx1 = S.cx + 7, sy0 = S.y0 + 0.5, sy1 = S.y0 + 6.5;
+  add(box(sx1 - sx0, 1.0, sy1 - sy0, S.cx, 0.5, -(sy0 + sy1) / 2), M.stage, { cast: true });
+  for (const [x, y] of [[sx0, sy0], [sx1, sy0], [sx0, sy1], [sx1, sy1]]) add(box(0.35, 7, 0.35, x, 3.5, -y), M.truss, { cast: true });
+  for (const y of [sy0, sy1]) add(box(sx1 - sx0, 0.35, 0.35, S.cx, 7, -y), M.truss, { cast: true });
+  for (const x of [sx0, sx1]) add(box(0.35, 0.35, sy1 - sy0, x, 7, -(sy0 + sy1) / 2), M.truss, { cast: true });
+  add(box(sx1 - sx0 - 1, 4.5, 0.1, S.cx, 3.25, -(sy0 + 0.3)), M.stage);
+  const C = []; for (let r = 0; r < 11; r++) { const y = sy1 + 4 + r * 1.15;
+    for (let x = S.x0 + 1.2; x < S.x1 - 1.0; x += 0.72) if (Math.abs(x - S.cx) > 0.9) C.push({ x, y, rot: 0, s: 1 }); }
+  instanced(MODELS.chair, C); }
+
+// ============================================================================
+// Niebo HDRI (CC0), słońce dla Maspalomas 27,76°N 15,58°W
+// ============================================================================
+const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; scene.add(sun); scene.add(sun.target);
+sun.target.position.set(-10, 0, 65);
+Object.assign(sun.shadow.camera, { left: -150, right: 150, top: 150, bottom: -150, near: 1, far: 800 });
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04; sun.shadow.radius = 2;
+const hemi = new THREE.HemisphereLight(0xcfe6ff, 0xb8a888, 0); scene.add(hemi);
+scene.fog = new THREE.FogExp2(0xcbd8e2, 0.0011);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const SKIES = {};
+function hdrSunAzimuth(t) { // najjaśniejszy piksel HDRI -> kąt słońca w płaszczyźnie XZ
+  const { data, width: W, height: H } = t.image; let best = -1, bi = 0; const f = data instanceof Uint16Array ? THREE.DataUtils.fromHalfFloat : v => v;
+  for (let i = 0; i < W * (H >> 1); i += 2) { const l = f(data[i * 4]) + f(data[i * 4 + 1]) + f(data[i * 4 + 2]); if (l > best) { best = l; bi = i; } }
+  const u = ((bi % W) + 0.5) / W; return (u - 0.5) * 2 * Math.PI; }
+const rgbe = new RGBELoader(manager);
+for (const [key, file] of [['dzien', 'dzien'], ['zachod', 'zachod'], ['noc', 'noc']])
+  rgbe.load(`assets/hdri/${file}.hdr`, t => { t.mapping = THREE.EquirectangularReflectionMapping;
+    SKIES[key] = { tex: t, env: pmrem.fromEquirectangular(t).texture, az: hdrSunAzimuth(t) }; });
+
+function sunPosition(month, hour) {
+  const doy = Math.round((month - 1) * 30.44 + 15), tz = (month >= 4 && month <= 10) ? 1 : 0, lat = 27.76 * Math.PI / 180, lon = -15.58;
+  const g = 2 * Math.PI / 365 * (doy - 1 + (hour - tz - 12) / 24);
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const tst = hour * 60 + eqt + 4 * lon - 60 * tz, ha = (tst / 4 - 180) * Math.PI / 180;
+  const cz = Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(ha), el = Math.asin(Math.max(-1, Math.min(1, cz)));
+  const az = Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(lat) - Math.tan(decl) * Math.cos(lat)) + Math.PI;
+  return { el, az }; }
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+let NIGHT = 0;
+function setTime(month, hour) {
+  const { el, az } = sunPosition(month, hour), dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+  const deg = el * 180 / Math.PI, day = smooth(-2, 8, deg); NIGHT = 1 - smooth(-6, 2, deg);
+  const key = deg > 12 ? 'dzien' : deg > -4 ? 'zachod' : 'noc', sky = SKIES[key];
+  if (sky) { const target = Math.atan2(dir.z, dir.x), rot = target - sky.az;
+    scene.background = sky.tex; scene.environment = sky.env;
+    scene.backgroundRotation.set(0, rot, 0); scene.environmentRotation.set(0, rot, 0);
+    scene.environmentIntensity = key === 'noc' ? 0.06 : key === 'zachod' ? 1.2 : 1.6; scene.backgroundIntensity = key === 'noc' ? 0.12 : 1; }
+  if (deg > -1) { sun.position.copy(sun.target.position).addScaledVector(dir, 400);
+    sun.color.setHSL(0.08, 0.7 * (1 - smooth(4, 30, deg)), 0.55 + 0.45 * smooth(0, 30, deg)); sun.intensity = 2.4 * day; }
+  else { sun.position.copy(sun.target.position).addScaledVector(new THREE.Vector3(0.4, 0.75, 0.5).normalize(), 400); sun.color.set(0x9db4ff); sun.intensity = 0.15 * NIGHT; }
+  hemi.intensity = 0.12 * NIGHT;
+  renderer.toneMappingExposure = key === 'dzien' ? 0.95 : key === 'zachod' ? 0.95 : 1.0;
+  scene.fog.color.setHSL(0.57, 0.3, 0.05 + 0.75 * day); scene.fog.density = 0.0009 + 0.0006 * NIGHT;
+  M.winLit.emissiveIntensity = NIGHT * 2.2; M.curtain.emissiveIntensity = NIGHT * 1.0; M.panelCream.emissiveIntensity = NIGHT * 0.9;
+  for (const wm of WATER_MATS) wm.emissiveIntensity = NIGHT * 0.6;
+  for (const m of [M.lagoonFloor, M.poolTile, M.aquaTile]) m.emissiveIntensity = NIGHT * 1.2;
+  U.caus.value = 0.3 * day;
+  renderer.shadowMap.needsUpdate = true;
+  document.getElementById('hourTxt').textContent = `${String(Math.floor(hour)).padStart(2, '0')}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`;
+}
+
+// ============================================================================
+// Postprocessing: AO (N8AO), bloom, SMAA
+// ============================================================================
+let composer = null, QUALITY = 1;
+function buildComposer() {
+  const w = innerWidth, h = innerHeight, pr = renderer.getPixelRatio();
+  composer = new EffectComposer(renderer); composer.setPixelRatio(pr); composer.setSize(w, h);
+  if (QUALITY > 0) { const ao = new N8AOPass(scene, camera, w * pr, h * pr);
+    Object.assign(ao.configuration, { aoRadius: 1.2, distanceFalloff: 0.6, intensity: 1.6, halfRes: QUALITY < 2, gammaCorrection: false, aoSamples: QUALITY < 2 ? 12 : 16, denoiseSamples: 8 });
+    composer.addPass(ao); }
+  else composer.addPass(new RenderPass(scene, camera));
+  if (QUALITY > 0) composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.16, 0.45, 0.92));
+  composer.addPass(new OutputPass());
+  composer.addPass(new SMAAPass(w * pr, h * pr)); }
+function applyQuality(q) { QUALITY = q; renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1, 1.5][q]));
+  const size = [2048, 4096, 4096][q]; if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  sun.shadow.mapSize.set(size, size); renderer.shadowMap.needsUpdate = true; renderer.setSize(innerWidth, innerHeight); buildComposer(); }
+
+// ============================================================================
+// UI
+// ============================================================================
+const $ = id => document.getElementById(id);
+['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'].forEach((m, i) => $('month').add(new Option(m, i + 1)));
+$('month').value = params.get('mo') || 5; $('hour').value = params.get('h') || 12;
+const updTime = () => setTime(+$('month').value, +$('hour').value);
+$('hour').oninput = updTime; $('month').onchange = updTime;
+const tpAt = (I, s, o, f, dirSign) => { const p = at(I.cl, s, o), az = Math.atan2(dirSign * p[2], dirSign * p[3]) * 180 / Math.PI; return [p[0], p[1], az, f]; };
+const MPI = INT.find(I => I.isMP), TPI = INT.find(I => !I.isMP);
+const roomTP = (I, k, f, dOff) => { const r = I.rooms[k]; return tpAt(I, (r.s0 + r.s1) / 2, r.side * dOff, f, r.side); };
+const TP = [['Recepcja (lobby)', LOBBY.x1 - 5, LOBBY.y0 + 6.5, 90, 0], ['Aleja do laguny', 0, -55, 180, 0], ['Laguna – brzeg północny', 0, -91, 205, 0],
+  ['Wyspa centralna', -25, -103, 160, 0], ['Plaża z leżakami', 0, -146, 0, 0],
+  ['Korytarz MP – parter', ...(() => { const p = at(MPI.cl, MPI.ents[0].s + 3), az = Math.atan2(p[3], -p[2]) * 180 / Math.PI; return [p[0], p[1], az, 0]; })()],
+  ['Pokój MP – 3 piętro', ...roomTP(MPI, 1, 3, BATH + 0.6)], ['Balkon TP – 2 piętro', ...roomTP(TPI, 2, 2, TPI.cl.hc + 0.4)],
+  ['Aquapark', -95, -92, 300, 0], ['Scena i amfiteatr', -99, 4, 180, 0], ['Pawilon pod strzechą W', -46, -124, 60, 0], ['Ogród MP', -45, -40, 180, 0]];
+TP.forEach((t, i) => $('tp').add(new Option(`${i + 1}. ${t[0]}`, i)));
+$('tp').onchange = () => teleport(+$('tp').value);
+$('quality').onchange = () => applyQuality(+$('quality').value);
+const mm = $('minimap'), mg = mm.getContext('2d'), MS = 0.97, mx = x => (x - TEREN.x0 + 2) * MS, my = y => (TEREN.y1 + 2 - y) * MS;
+const mapBase = document.createElement('canvas'); mapBase.width = mm.width; mapBase.height = mm.height;
+{ const g = mapBase.getContext('2d'); const poly = (r, fill) => { g.beginPath(); r.forEach(([x, y], i) => i ? g.lineTo(mx(x), my(y)) : g.moveTo(mx(x), my(y))); g.closePath(); g.fillStyle = fill; g.fill(); };
+  g.fillStyle = 'rgba(217,209,193,.25)'; g.fillRect(mx(TEREN.x0), my(TEREN.y1), (TEREN.x1 - TEREN.x0) * MS, (TEREN.y1 - TEREN.y0) * MS);
+  GARDENS.forEach(r => poly(r, 'rgba(93,138,54,.6)')); PLAZAS.forEach(p => poly(p.ring, 'rgba(230,214,179,.7)'));
+  WATERS.forEach(w => poly(w.ring, '#5fd3c6')); ISLANDS.forEach(i => poly(i.ring, '#7aa05a')); THATCH.forEach(t => poly(t.ring, '#8c6d4b'));
+  BUILD.forEach(b => poly(b.ring, '#e9e6de')); }
+
+// ============================================================================
+// Gracz
+// ============================================================================
+const controls = new PointerLockControls(camera, renderer.domElement);
+$('overlay').onclick = () => controls.lock();
+controls.addEventListener('lock', () => { $('overlay').style.display = 'none'; });
+controls.addEventListener('unlock', () => { if (!SHOT) $('overlay').style.display = 'flex'; });
+const P = { x: 2, z: -2, feet: 0, vy: 0, eye: 1.65, floor: 0 };
+const keys = {}; let mapOn = true;
+function inElevator(x, y) { for (const I of INT) if (pip(x, y, I.b.ring) && I.elev.some(z => pip(x, y, z))) return I; return null; }
+addEventListener('keydown', e => { keys[e.code] = true;
+  if (e.code === 'KeyM') { mapOn = !mapOn; mm.style.display = mapOn ? 'block' : 'none'; }
+  if (e.code === 'KeyT' || e.code === 'KeyG') { $('hour').value = (+$('hour').value + (e.code === 'KeyT' ? 0.5 : -0.5) + 24) % 24; updTime(); }
+  if ((e.code === 'KeyE' || e.code === 'KeyQ') && inElevator(P.x, -P.z)) { const nf = Math.max(0, Math.min(4, P.floor + (e.code === 'KeyE' ? 1 : -1)));
+    if (nf !== P.floor) { P.floor = nf; P.feet = FLOOR_Y[nf]; P.vy = 0; } }
+  if (/^Digit[1-9]$/.test(e.code)) teleport(+e.code.slice(5) - 1); });
+addEventListener('keyup', e => keys[e.code] = false);
+function teleport(i) { const t = TP[i]; if (!t) return; P.x = t[1]; P.z = -t[2]; P.floor = t[4] || 0; P.feet = P.floor ? FLOOR_Y[P.floor] : heightAt(t[1], t[2]);
+  P.vy = 0; P.eye = P.feet + 1.65; camera.rotation.set(0, -t[3] * Math.PI / 180, 0); }
+// gdzie wolno stać: poza budynkami (parter), taras parteru, strefy wnętrz danego piętra
+function allowed(x, y, f) { for (const I of INT) if (pip(x, y, I.b.ring)) { if (f === 0 && !pip(x, y, I.core)) return true; return I.zones[f].some(z => pip(x, y, z)); }
+  return f === 0; }
+function crosses(ax, ay, bx, by, [[cx, cy], [dx, dy]]) { const o = (px, py, qx, qy, rx, ry) => Math.sign((qx - px) * (ry - py) - (qy - py) * (rx - px));
+  return o(ax, ay, bx, by, cx, cy) !== o(ax, ay, bx, by, dx, dy) && o(cx, cy, dx, dy, ax, ay) !== o(cx, cy, dx, dy, bx, by); }
+function canStand(x, z, inWater) { const y = -z, r = 0.28;
+  for (const [dx, dy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (!allowed(x + dx, y + dy, P.floor)) return false;
+  const ex = x + Math.sign(x - P.x) * r, ey = y + Math.sign(y + P.z) * r;
+  if (LOBBY_WALLS.some(w => crosses(P.x, -P.z, ex, ey, w))) return false;
+  if (P.floor === 0 && heightAt(x, y) - P.feet > (inWater ? 1.75 : 0.5)) return false;
+  return true; }
+const fwd = new THREE.Vector3(), right = new THREE.Vector3();
+function updatePlayer(dt) {
+  const inWater = P.feet < -0.3; let speed = (keys.ShiftLeft || keys.ShiftRight) ? 6.5 : 2.8; if (inWater) speed *= 0.45;
+  camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); right.crossVectors(fwd, camera.up);
+  let vx = 0, vz = 0; const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  if (controls.isLocked && (f || s)) { const l = Math.hypot(f, s); vx = (fwd.x * f + right.x * s) / l * speed; vz = (fwd.z * f + right.z * s) / l * speed; }
+  const nx = P.x + vx * dt, nz = P.z + vz * dt;
+  if (vx || vz) { if (canStand(nx, nz, inWater)) { P.x = nx; P.z = nz; } else if (canStand(nx, P.z, inWater)) P.x = nx; else if (canStand(P.x, nz, inWater)) P.z = nz; }
+  const g2 = P.floor ? FLOOR_Y[P.floor] : heightAt(P.x, -P.z);
+  if (P.feet < g2) { P.feet = g2; P.vy = 0; }
+  else if (P.feet > g2 + 0.001 || P.vy > 0) { P.vy -= 9.81 * dt; P.feet += P.vy * dt; if (P.feet <= g2) { P.feet = g2; P.vy = 0; } }
+  if (keys.Space && P.feet <= g2 + 0.001 && controls.isLocked) P.vy = inWater ? 2.5 : 4.2;
+  P.eye += (P.feet + 1.65 - P.eye) * (1 - Math.exp(-dt * (Math.abs(P.feet + 1.65 - P.eye) > 1 ? 3 : 14)));
+  camera.position.set(P.x, P.eye, P.z); }
+
+// ============================================================================
+// Pętla
+// ============================================================================
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); buildComposer(); });
+const clock = new THREE.Clock(); let fpsT = 0, fpsN = 0;
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05); U.time.value += dt;
+  WATER_N.offset.x += dt * 0.010; WATER_N.offset.y += dt * 0.006;
+  if (!SHOT) updatePlayer(dt);
+  composer.render(dt);
+  fpsT += dt; fpsN++; if (fpsT > 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' fps'; fpsT = 0; fpsN = 0; }
+  const x = camera.position.x, y = -camera.position.z, w = waterAt(x, y);
+  $('hud').textContent = `x ${x.toFixed(1)} m  y ${y.toFixed(1)} m  · ${P.floor ? 'piętro ' + P.floor : 'parter'}${w && !P.floor ? '  · w wodzie: ' + w.name : ''}${inElevator(x, y) ? '  · WINDA: E w górę, Q w dół' : ''}`;
+  if (mapOn && !SHOT) { mg.clearRect(0, 0, mm.width, mm.height); mg.drawImage(mapBase, 0, 0);
+    mg.save(); mg.translate(mx(x), my(y)); mg.rotate(-camera.rotation.y); mg.fillStyle = '#ff4a3d'; mg.beginPath();
+    mg.moveTo(0, -7); mg.lineTo(5, 5); mg.lineTo(-5, 5); mg.closePath(); mg.fill(); mg.restore(); } }
+
+applyQuality(SHOT ? 2 : 1);
+manager.onLoad = () => {
+  updTime(); $('loading').remove();
+  if (SHOT) { const x = +(params.get('x') ?? 0), y = +(params.get('y') ?? 0), az = +(params.get('az') ?? 180) * Math.PI / 180;
+    P.x = x; P.z = -y; P.floor = +(params.get('f') ?? 0); P.feet = P.floor ? FLOOR_Y[P.floor] : heightAt(x, y); camera.position.set(x, P.feet + +(params.get('eye') ?? 1.65), -y);
+    camera.rotation.set(+(params.get('pitch') ?? 0) * Math.PI / 180, -az, 0);
+    if (params.has('tp')) { teleport(+params.get('tp')); camera.position.set(P.x, P.eye, P.z); camera.rotation.x = +(params.get('pitch') ?? 0) * Math.PI / 180; }
+    setTimeout(() => { for (let i = 0; i < 4; i++) frame(); document.title = 'READY'; }, 500); }
+  else { $('overlay').style.display = 'flex'; teleport(0); renderer.setAnimationLoop(frame); }
+  console.log('Resort OK'); };
+manager.onError = url => console.error('Nie wczytano: ' + url);
+</script>
+</body>
+</html>
