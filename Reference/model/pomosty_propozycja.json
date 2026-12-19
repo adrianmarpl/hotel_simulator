@@ -1,0 +1,12 @@
+{
+  "status": "PROPOZYCJA - odczytane z widoku satelitarnego (g07), do akceptacji uzytkownika. Nie jest czescia site_data.json.",
+  "units": "metres, x = wschod, y = polnoc",
+  "width_m": 1.8,
+  "bridges": [
+    {"name": "brzeg N - wyspa centralna", "a": [-37.0, -97.6], "b": [-31.5, -102.5]},
+    {"name": "wyspa centralna - wyspa mala", "a": [-21.3, -112.6], "b": [-15.6, -120.4]},
+    {"name": "wyspa mala - plaza", "a": [-10.6, -127.6], "b": [-8.6, -138.6]},
+    {"name": "wyspa wschodnia - pawilon E", "a": [14.6, -115.2], "b": [23.4, -121.0]},
+    {"name": "ciesnina basen zachodni - laguna", "a": [-51.0, -95.6], "b": [-41.6, -95.6]}
+  ]
+}

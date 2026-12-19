@@ -28,7 +28,9 @@ Zdjęcia z 2026 mają pierwszeństwo przed 2019. Zrzuty Google Maps (g0x) służ
 ### Rozbieżności i braki zauważone w danych
 - **GLB ma oś Z w górę** (x = wschód, y = północ, z = wysokość), a glTF zakłada Y w górę. Import w UE
   bez korekty położy model „na boku”. Dodatkowo UE ma układ lewoskrętny: x→X, y→Y da lustrzane odbicie.
-  Mapowanie do UE: `X = x·100`, `Y = −y·100`, `Z = z·100` (cm). Do naprawy w KROKU 1.
+  Mapowanie do UE: `X = x·100`, `Y = −y·100`, `Z = z·100` (cm).
+  **Sprawdzone 2026-12-19:** obecny GLB ma w węzłach obrót do Y w górę i importuje się do UE 5.9 poprawnie
+  (20/20 brył zgodnych z danymi do 2 cm, bez lustrzanego odbicia).
 - Baseny w blockoucie mają **0,05 m nad terenem**, bez głębokości. Do wody trzeba wyciąć niecki.
 - Brakuje w site_data: **pomostów/mostków** (zdj. 07, 09, 10, 12 – długi pomost ze szklaną balustradą
   przez lagunę, mostek na wyspę z barem), **ścieżek**, **żywopłotów**, **małego okrągłego kiosku pod strzechą
@@ -128,6 +130,8 @@ Zdjęcia z 2026 mają pierwszeństwo przed 2019. Zrzuty Google Maps (g0x) służ
 
 ### 09_laguna_noc_pawilon_2026 — Laguna nocą, pawilon pod strzechą  ★ stan aktualny
 - **Strefa:** laguna, południowo-zachodni brzeg – Pawilon pod strzechą W.
+  **Do potwierdzenia:** układ kadru (pawilon po lewej, pomost, wyspa z palmami królewskimi po prawej) pasuje raczej
+  do Pawilonu E widzianego z północno-wschodniej zatoki laguny.
 - **Widać:** duży pawilon (restauracja/bar) pod **ciemną strzechą** (dach czterospadowy, wydłużony),
   ściany z **przezroczystych zasłon PVC** na drewnianych słupach, wnętrze oświetlone ciepło;
   **długi niski pomost** przez lagunę z balustradą szklaną; podświetlenie podwodne LED (biało-turkusowe);
@@ -203,6 +207,27 @@ Zdjęcia z 2026 mają pierwszeństwo przed 2019. Zrzuty Google Maps (g0x) służ
   podjazd, rondo od północy), aleję od lobby na południe do laguny, restaurację „Il Peccato”
   na wewnętrznym końcu zachodniego ramienia TP, 3 wyspy w lagunie, 2 duże pawilony
   pod strzechą na południowym brzegu, 2 okrągłe altany w ogrodach podków.
+
+---
+
+## Strefa 2 – budynki: ustalenia do modelu (2026-12-19)
+
+Model: `Scripts/budynki.js`. Wymiary oznaczone „~” odczytane na oko ze zdjęć, do potwierdzenia przez użytkownika.
+
+| Element | Ustalenie | Źródło |
+|---|---|---|
+| Końce skrzydeł | parter + 3 piętra, schodkowo cofnięte; cały odcinek ~19 m, stopień ~3,7 m | 12, g07 |
+| Reszta skrzydeł | parter + 4 piętra | 11, g03 |
+| Fasada końca | 3 przęsła: skrajne z pergolą i czteroskrzydłowym oknem, środkowe z białymi drzwiami żaluzjowymi | 12 |
+| Pergole | ciemne brązowe drewno; 1. i 3. piętro na słupkach, 2. piętro podwieszona | 12 |
+| Balustrady | 1. piętro: białe zaokrąglone donice z zielenią; wyżej mleczne, zielonkawe szkło | 06, 12 |
+| Balkony wzdłuż skrzydeł | niższe piętra głębsze (w modelu 2,4 / 1,95 / 1,5 / 1,5 m) | 06, g03 |
+| Dach | niska dachówka z kalenicą, kominki co ~7 m w dwóch rzędach, poprzeczne białe ściany | g03, g07 |
+| Łuk północny | zewnętrzna połowa z białym płaskim dachem | g07 |
+
+- Zdj. 12 pokazuje fasadę z południowego wschodu, z okolic Pawilonu E, w stronę końców skrzydeł przy alei.
+- Wszystkie cztery końce mają ten sam układ; zdj. 12 potwierdza go tylko dla końców przy alei (założenie).
+- Nie odwzorowano: napisu „Princess” na dachu, jacuzzi na tarasie wschodniego ramienia TP, wnętrz za oknami parteru.
 
 ---
 

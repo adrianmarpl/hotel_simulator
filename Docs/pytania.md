@@ -15,15 +15,20 @@ Status: [ ] otwarte, [x] odpowiedziane (odpowiedź dopisana pod pytaniem).
 - [ ] **P3.** Ogrody wewnątrz podków: co jest poza małymi basenami? Mały basen SE – jaki kształt/głębokość?
 - [ ] **P4.** Liczba pięter poszczególnych części budynków (łuki, ramiona, końce ramion przy lagunie).
   Na zdjęciach widać parter + 4 piętra na ramionach; końce przy lagunie wyglądają na niższe, tarasowe.
+  **Przyjęte w modelu 2026-12-19 (do potwierdzenia):** łuki i ramiona parter + 4 piętra; ostatnie ~19 m każdego
+  z czterech ramion parter + 3 piętra, schodkowo. Zdj. 12 potwierdza to tylko dla dwóch końców przy alei.
 
 ## Nowe – wynikające ze zdjęć
 - [ ] **P5.** Zdjęcie 07 (bar na wysepce z mostkiem) – czy to „Altana przy basenie W” (północny koniec basenu zachodniego)?
 - [ ] **P6.** Zdjęcie 05 (kręty basen, budka z toaletami) – gdzie to jest? Basen zachodni czy inny?
-- [ ] **P7.** Pomosty przez lagunę (zdj. 09, 10, 12) – nie ma ich w site_data. Mogę je odrysować z satelity
+- [ ] **P7.** (Propozycja czeka na akceptację: `Reference/model/pomosty_propozycja.json`, 5 pomostów.)
+  Pomosty przez lagunę (zdj. 09, 10, 12) – nie ma ich w site_data. Mogę je odrysować z satelity
   (g07, tylko jako podgląd) i dopisać do site_data.json do Twojej akceptacji?
 - [ ] **P8.** Mały okrągły kiosk pod strzechą na plaży (zdj. 08) – gdzie stoi? Nie ma go w site_data.
 - [ ] **P9.** Altana na kamiennym cokole przy kaskadzie (zdj. 03–04) – czy to „Altana TP”, czy osobna altana przy grocie?
 - [ ] **P10.** Głębokość laguny i basenów (np. laguna 0–1,4 m z plażowym wejściem od południa?).
+  Odpowiedź częściowa (2026-12-19): laguna jest na początku łagodna, a potem głęboka. Maksymalna głębokość
+  nadal nieznana, w modelu przyjęto zastępczo 1,5 m. Głębokość pozostałych basenów bez odpowiedzi.
 - [ ] **P11.** Czy rekonstruujemy stan 2026 wszędzie (np. woda jaśniejsza jak na 12, nie szmaragdowa jak na 05 z 2019)?
 
 ## Wnętrza (dodane przy wersji three.js)

@@ -1,7 +1,7 @@
 # Symulacja 3D: Maspalomas Princess + Tabaiba Princess (Gran Canaria)
 
 ## Cel
-Fotorealistyczna, chodzona (pierwsza osoba) replika resortu w Unreal Engine 5.8:
+Fotorealistyczna, chodzona (pierwsza osoba) replika resortu w Unreal Engine 5.9:
 teren zewnętrzny (baseny, laguna z wyspami, palmy, mostki, pawilony pod strzechą),
 lobby i restauracje. Docelowo 1:1 z rzeczywistością.
 
@@ -32,7 +32,11 @@ lobby i restauracje. Docelowo 1:1 z rzeczywistością.
 - Dokładna liczba pięter poszczególnych części budynków.
 
 ## Zasady pracy w Unrealu
-- Silnik: Unreal Engine 5.8, szablon First Person, Lumen + Nanite włączone.
+- Silnik: Unreal Engine 5.9, szablon First Person, Lumen + Nanite włączone.
+- Projekt Unreala leży poza repo (na I: brak miejsca): `C:/UnrealProjects/HotelSimulator/HotelSimulator.uproject`.
+  Poziom resortu: `/Game/Maps/Resort`, tworzony przez `Scripts/import_blockout.py`.
+  Poziom ze zdjęciową grafiką: `/Game/Maps/Resort_Foto`. Kolejność: `python Scripts/eksport_do_unreala.py <projekt>/Import`,
+  potem `Scripts/buduj_resort.py` w Unrealu, na koniec `Scripts/zrzuty.py` i `Scripts/test_chodzenia.py`.
 - Zmiany w edytorze rób skryptami Pythona (plugin Python Editor Script Plugin) w `Scripts/`,
   żeby każdy krok dało się powtórzyć. Uruchamianie:
   `UnrealEditor-Cmd <projekt>.uproject -ExecutePythonScript="<ścieżka do skryptu>"`
