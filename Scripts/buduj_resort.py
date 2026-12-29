@@ -30,7 +30,7 @@ NO_COLLISION = {'leafGeo', 'bushGeo', 'deadLeaf', 'frond', 'paddle', 'fan', 'lea
 # kolory skorygowane do zdjęć 05, 08 i 12
 TINT = {'crownshaft': (0.12, 0.2, 0.07), 'thatchDark': (0.27, 0.21, 0.15), 'lagoonFloor': (1.7, 1.75, 1.7), 'paddle': (0.85, 0.62, 0.6), 'fan': (0.8, 0.8, 0.7), 'beach': (1.5, 1.45, 1.3), 'terracotta': (1.75, 2.3, 2.3), 'roof': (0.30, 0.25, 0.22), 'royalTrunk': (1.15, 1.15, 1.12), 'plaster': (1, 1, 1), 'plasterDS': (1, 1, 1)}
 # rozległe płaszczyzny: ich pole odległości jest zbyt grube i zasłania niebo w Lumenie
-FLAT = {'grassOut', 'terracotta', 'lawn', 'plaza', 'beach', 'ground', 'lagoonFloor'}
+FLAT = {'grassOut', 'terracotta', 'lawn', 'plaza', 'beach', 'ground', 'lagoonFloor', 'crazy', 'terraceTile'}
 TRANSLUCENT = {'glass', 'railGlass', 'curtain', 'panelCream'}
 
 
@@ -52,7 +52,7 @@ def import_textures():
         for kind in ('diff', 'nor', 'rough', 'ao'):
             files.append((os.path.join(TEX_SRC, tex, kind + '.jpg'), 'T_{}_{}'.format(tex, kind)))
     for fn in sorted(os.listdir(SRC)):
-        if fn.endswith('.png'):
+        if fn.endswith('.png') and not fn.startswith('podglad_'):
             files.append((os.path.join(SRC, fn), fn[:-4]))
     import_files(files, dest)
     result = {}
@@ -335,6 +335,15 @@ def environment():
         s.set_editor_property('override_' + k, True)
         s.set_editor_property(k, v)
     pp.set_editor_property('settings', s)
+    # ciepłe światło w restauracjach i witrynach pasażu (bez cieni, żeby było tanie)
+    for i, q in enumerate(SCENE.get('lights', [])):
+        lamp = spawn(unreal.PointLight, 'Lampa_{:02d}'.format(i), (q['x'] * 100, -q['y'] * 100, q['z'] * 100)).point_light_component
+        lamp.set_mobility(unreal.ComponentMobility.MOVABLE)
+        lamp.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS)
+        lamp.set_intensity(q['cd'])
+        lamp.set_light_color(unreal.LinearColor(q['color'][0], q['color'][1], q['color'][2], 1))
+        lamp.set_attenuation_radius(700)
+        lamp.set_cast_shadows(False)
     spawn(unreal.PlayerStart, 'Start', (0, 9150, 110), 0, 90)
 
 

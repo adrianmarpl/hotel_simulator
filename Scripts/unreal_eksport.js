@@ -53,6 +53,6 @@ async function exportAll() {
     for (let i = 0; i < N * N; i++) { id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = Math.min(255, acc[i] / mean * 255 / 5); id.data[i * 4 + 3] = 255; }   // 0,2 = średnie oświetlenie
     g.putImageData(id, 0, 0); await post('T_caustics.png', await canvasBlob(c)); }
   const glb = await new GLTFExporter().parseAsync(root, { binary: true }); await post('resort.glb', new Blob([glb]));
-  out.water = WATERS.map(w => ({ name: w.name, kind: w.kind }));
+  out.lights = PASL; out.routes = PAST; out.water = WATERS.map(w => ({ name: w.name, kind: w.kind }));
   await post('scene.json', JSON.stringify(out)); await post('KONIEC', 'ok'); }
 exportAll().catch(e => post('BLAD', String(e.stack || e)));

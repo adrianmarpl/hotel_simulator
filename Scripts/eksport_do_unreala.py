@@ -19,7 +19,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = pathlib.Path(sys.argv[1]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
-            'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe']
+            'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+            '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
 
 src = (ROOT / 'Web/src/resort.html').read_text(encoding='utf-8')
 site = json.loads((ROOT / 'Reference/model/site_data.json').read_text(encoding='utf-8'))
@@ -38,10 +39,9 @@ sub('import { mergeGeometries }', 'import { mergeGeometries, mergeVertices }')
 sub("  if (o.normalScale !== undefined)", "  m.userData.tex = id; m.userData.meters = meters;\n  if (o.normalScale !== undefined)")
 sub('function foliage(mat, amp) {', 'function foliage(mat, amp) { mat.userData.wind = amp;')
 sub('function caustics(m) {', 'function caustics(m) { m.userData.caustics = true;')
-# posadzka wokół basenów: terakota (zdj. 05, 06 i widok z góry), jasna aleja od lobby do laguny
+# posadzka wokół basenów: terakota (zdj. 05, 06 i widok z góry); nawierzchnia pasażu jest w Scripts/pasaz.js
 sub("add(flatGeo(OUTER, 0, WATERS.map(w => w.ring)), M.ground);",
-    "add(flatGeo(OUTER, 0, WATERS.map(w => w.ring)), M.terracotta);\n"
-    "add(flatGeo([[-3, -93], [3, -93], [3, -4.2], [-3, -4.2]], 0.01), M.ground);")
+    "add(flatGeo(OUTER, 0, WATERS.map(w => w.ring)), M.terracotta);")
 sub("p.name.startsWith('Plaza') ? M.plaza : M.terracotta", "p.name.startsWith('Plaza') ? M.beach : M.plaza")
 sub('M.soil = pbr(', "M.beach = pbr('sand_03', 2.5, { color: 0xf1ddb8 });\nM.leafGeo = foliage(std({ map: leafGradient(false), side: THREE.DoubleSide, roughness: 0.55 }), 0.06);\n"
     "M.deadLeaf = foliage(std({ map: leafGradient('dead'), side: THREE.DoubleSide, roughness: 0.9 }), 0.06);\nM.bushGeo = foliage(std({ map: leafGradient(true), side: THREE.DoubleSide, roughness: 0.5 }), 0.03);\nM.steel = std({ color: 0x5d6b66, roughness: 0.35, metalness: 0.7 });\nM.soil = pbr(")
@@ -195,8 +195,21 @@ sub("const cg = (sa, sb, side, f, h) => { const p1", "const cg = (sa, sb, side, 
 sub("INT.push({ b, cl,", "INT.push({ cores, cums, b, cl,")
 a = src.index("for (const I of INT) { const b = I.b, core = I.core, slabs = []")
 b = src.index("// --- wnętrza ---", a)
-src = src[:a] + (ROOT / 'Scripts/budynki.js').read_text(encoding='utf-8') + src[b:]
-sub("instanced(MODELS.divider, DIV);", "placeShell();")
+src = src[:a] + (ROOT / 'Scripts/budynki.js').read_text(encoding='utf-8') + (ROOT / 'Scripts/pasaz.js').read_text(encoding='utf-8') + src[b:]
+sub("instanced(MODELS.divider, DIV);", "placeShell(); placePassage();")
+# pasaż: strefy na parterze (restauracja, sklepy) i otwory w ścianach pod przeszklenia
+sub("const DIV = [], WINS = []", """function pasZones(cl, isMP, sL) { const S = u => isMP ? u : cl.len - u, U = s => isMP ? s : cl.len - s, uL = U(sL);
+  const ub = [...new Set(bays(cl, -1).flatMap(b => [U(b.s0), U(b.s1)]).map(u => +u.toFixed(3)))].sort((a, b) => a - b).filter((u, i, r) => !i || u - r[i - 1] > .1);
+  const snap = v => ub.reduce((q, u) => Math.abs(u - v) < Math.abs(q - v) ? u : q), r0 = W_END[0], r1 = snap(31), sh0 = snap(46), sh1 = Math.max(...ub.filter(u => u < uL - 6.6));
+  const front = isMP ? ub[ub.indexOf(r1) - 1] : r1;       // ostatnie przęsło Kokoro to pełna ściana z szyldem
+  return { S, U, ub, r0, r1, front, sh0, sh1, has: s => { const u = U(s); return (u > r0 - .05 && u < r1 + .05) || (u > sh0 - .05 && u < sh1 + .05); } }; }
+const DIV = [], WINS = []""")
+sub("for (const e of ents) cg(e.s - HALL, e.s + HALL, e.side, 0, 2.8);", """for (const e of ents) cg(e.s - HALL, e.s + HALL, e.side, 0, 2.8);
+  const pas = pasZones(cl, isMP, sL); for (const [a, b] of [[pas.r0 + .02, pas.front], [pas.sh0, pas.sh1]]) cg(pas.S(a), pas.S(b), -1, 0, 2.8);
+  { const core = cores[0], cum = cums[0], q = o => { const p = at(cl, pas.S(pas.r0), -o); return projectRing(core, cum, p[0], p[1]); }, [a, b] = [q(3.85), q(8.55)].sort((x, y) => x - y);   // szyby od strony laguny
+    if (b - a > 6) throw new Error('zły otwór w szczycie'); gaps[0].push({ a, b, g0: 0, g1: 2.65 }); }""")
+sub("INT.push({ cores,", "INT.push({ pas, cores,")
+sub("const p = at(cl, s, side * (CORR - 0.02)); IL.doors", "if (f === 0 && side === -1 && I.pas.has(s)) continue; const p = at(cl, s, side * (CORR - 0.02)); IL.doors")
 # korytarze kończą się tam, gdzie kończy się piętro
 sub("zones[f].push(corr); G.fc", "const ef = W_END[f] + .15, corr = foot(cl, ef, CORR); zones[f].push(corr); G.fc")
 sub("G.wall.push(wallCL(cl, side, CORR, y, yc, gaps));", "G.wall.push(wallCL(cl, side, CORR, y, yc, gaps, ef, cl.len - ef));")
@@ -206,6 +219,16 @@ sub("for (let s = 2; s < cl.len - 1; s += 4.5)", "for (let s = ef + 2; s < cl.le
 # zamiast uruchamiać grę – eksport
 end = src.index('applyQuality(SHOT ? 2 : 1);')
 src = src[:end] + (ROOT / 'Scripts/unreal_eksport.js').read_text(encoding='utf-8') + '</script></body></html>'
+
+# --podglad: oprócz eksportu szybkie obrazy pasażu z przeglądarki (podglad_*.png), do sprawdzenia geometrii bez Unreala
+if '--podglad' in sys.argv:
+    sub("await post('KONIEC', 'ok');", """await new Promise(r => setTimeout(r, 2500));
+  scene.fog = null; for (const m of Object.values(M)) { m.polygonOffset = false; m.needsUpdate = true; } hemi.intensity = 1.6; sun.intensity = 2.5; sun.position.set(-60, 90, 130); sun.castShadow = false; scene.background = new THREE.Color(0x9cc4e8); renderer.toneMappingExposure = .8; renderer.setPixelRatio(1); renderer.setSize(1400, 850);
+  const VW = { ogolny: [0, -96, 2.6, 0, 0, 75], z_gory: [0, -8, 7.5, 180, -14, 75], sklepy: [0, -10, 1.7, 180, 6, 80], wloska_zewn: [1.2, -58, 1.7, 140, 2, 75], azjat_zewn: [-1.4, -46, 1.7, 205, 4, 70],
+    wloska_wejscie: [0.5, -66, 1.7, 90, 0, 80], azjat_wejscie: [-0.5, -57, 1.7, 270, 0, 80], wloska_wn: [9, -77.5, 1.7, 20, -3, 85], azjat_wn: [-9, -77, 1.7, -20, -3, 85], plan: [0, -52, 95, 0, -89.9, 50] };
+  for (const [k, [x, y, z, az, pit, fov]] of Object.entries(VW)) { const c = new THREE.PerspectiveCamera(fov, 1400 / 850, .05, 900); c.rotation.order = 'YXZ'; c.position.set(x, z, -y); c.rotation.set(pit * Math.PI / 180, -az * Math.PI / 180, 0);
+    renderer.render(scene, c); renderer.render(scene, c); await post('podglad_' + k + '.png', await canvasBlob(renderer.domElement)); }
+  await post('KONIEC', 'ok');""")
 
 # błąd składni lub wyjątek na stronie zgłaszamy od razu, bez czekania na limit czasu
 src = src.replace('<head>', "<head><script>addEventListener('error', e => fetch('/zapis/BLAD', { method: 'POST', body: e.message + ' @' + e.lineno }))</script>", 1)

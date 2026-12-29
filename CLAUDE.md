@@ -22,6 +22,8 @@ lobby i restauracje. Docelowo 1:1 z rzeczywistością.
   (grota, wodospady, sztuczna skała, mostki z linami).
 - `Reference/google_maps/` — zrzuty z Google Maps. Tylko jako podgląd do modelowania.
   NIE używaj ich jako tekstur ani nie wklejaj do projektu (prawa autorskie).
+- `Reference/nowe/` — zdjęcia pasażu między budynkami i restauracji (od użytkownika, 2026-12-28).
+  Patrząc na lagunę: po lewej włoska Il Peccato (Tabaiba), po prawej azjatycka Kokoro (Maspalomas).
 - Przed modelowaniem danej strefy obejrzyj wszystkie zdjęcia tej strefy
   i wypisz, co z nich wynika (materiały, kolory, wymiary względne, liczba elementów).
 
@@ -36,7 +38,8 @@ lobby i restauracje. Docelowo 1:1 z rzeczywistością.
 - Projekt Unreala leży poza repo (na I: brak miejsca): `C:/UnrealProjects/HotelSimulator/HotelSimulator.uproject`.
   Poziom resortu: `/Game/Maps/Resort`, tworzony przez `Scripts/import_blockout.py`.
   Poziom ze zdjęciową grafiką: `/Game/Maps/Resort_Foto`. Kolejność: `python Scripts/eksport_do_unreala.py <projekt>/Import`,
-  potem `Scripts/buduj_resort.py` w Unrealu, na koniec `Scripts/zrzuty.py` i `Scripts/test_chodzenia.py`.
+  potem `Scripts/buduj_resort.py` w Unrealu, na koniec `Scripts/zrzuty.py`, `Scripts/test_chodzenia.py` i `Scripts/test_pasazu.py`.
+  Szybki podgląd geometrii bez Unreala: `eksport_do_unreala.py <folder> --podglad`.
 - Zmiany w edytorze rób skryptami Pythona (plugin Python Editor Script Plugin) w `Scripts/`,
   żeby każdy krok dało się powtórzyć. Uruchamianie:
   `UnrealEditor-Cmd <projekt>.uproject -ExecutePythonScript="<ścieżka do skryptu>"`

@@ -24,8 +24,19 @@ VIEWS = {
     '08_plaza': (2.0, -112.5, 1.6, 180, 3, 66, 1600, 900),
     '09_pawilon_E': (41.0, -100.0, 1.6, 217, 4, 72, 1600, 738),
     'z_gory': (0.0, -190.0, 62.0, 0, -35, 70, 1600, 900),
+    # pasaż i restauracje (Reference/nowe)
+    'pasaz_od_laguny': (0.0, -96.0, 2.6, 0, 0, 75, 1400, 1130),
+    'pasaz_z_gory': (0.0, -38.0, 7.0, 180, -12, 72, 1280, 720),
+    'pasaz_sklepy': (0.0, -10.0, 1.6, 180, 9, 78, 1000, 1000),
+    'wloska_z_pasazu': (3.0, -53.5, 1.7, 155, 3, 78, 1478, 830),
+    'azjatycka_z_pasazu': (-2.6, -47.0, 1.7, 200, 6, 72, 1245, 930),
+    'wloska_wnetrze': (9.0, -77.5, 1.7, 20, -3, 85, 1400, 850),
+    'azjatycka_wnetrze': (-9.0, -77.0, 1.7, -20, -3, 85, 1400, 850),
     'brzeg_N_start': (0.0, -91.5, 1.6, 180, 0, 80, 1600, 900),
 }
+# ZRZUTY=pasaz,wloska – tylko widoki, których nazwa zaczyna się od podanych słów
+if os.environ.get('ZRZUTY'):
+    VIEWS = {k: v for k, v in VIEWS.items() if k.startswith(tuple(os.environ['ZRZUTY'].split(',')))}
 auto = unreal.AutomationLibrary
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 queue = list(VIEWS.items())

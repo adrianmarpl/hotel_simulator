@@ -41,7 +41,7 @@ for (const I of INT) { const { cl, ents, rooms, cores, cums, gaps, isMP } = I, p
     const p = at(cl, s, o); SH.chim.push({ x: p[0], y: p[1], z: zE + (zR - zE) * (1 - 5 / hw) - .2, rot: rotTo(p[2], p[3]), s: 1 }); }
   // przęsła: okna, ścianki z filarami, donice na 1. piętrze
   for (const side of [1, -1]) { const B = bays(cl, side);
-    const near = (f, s, m) => (f === 0 && ents.some(e => e.side === side && Math.abs(s - e.s) < HALL + m)) || rooms.some(r => r.side === side && s > r.s0 - m && s < r.s1 + m);
+    const near = (f, s, m) => (f === 0 && side === -1 && I.pas.has(s)) || (f === 0 && ents.some(e => e.side === side && Math.abs(s - e.s) < HALL + m)) || rooms.some(r => r.side === side && s > r.s0 - m && s < r.s1 + m);
     const planter = (a, b) => { const w = cl.hc + BALC[1] - .1, p = at(cl, a, side * w), q = at(cl, b, side * w), len = dist2(p, q) - .16, m = at(cl, (a + b) / 2, side * w), rot = rotTo(side * m[2], side * m[3]); if (len < .5) return;
       SH.planter.push({ x: m[0], y: m[1], z: FLOOR_Y[1], rot, s: 1, sx: len }); plants(at(cl, a, side * (w - .15)), at(cl, b, side * (w - .15)), FLOOR_Y[1]); };
     for (let f = 0; f < 5; f++) { const ok = B.filter(b => b.s0 > W_END[f] + .15 && b.s1 < L - W_END[f] - .15), marks = new Set();
@@ -58,17 +58,18 @@ for (const I of INT) { const { cl, ents, rooms, cores, cums, gaps, isMP } = I, p
   for (const e of spots) { const loc = (x, z) => [e.x + Math.cos(e.rot) * x + Math.sin(e.rot) * z, e.y + Math.sin(e.rot) * x - Math.cos(e.rot) * z], W = cl.hc + BALC[1];
     for (let i = 0; i < 7; i++) { const w = (2 * W - .3) / 7, x = -W + .15 + (i + .5) * w, c = loc(x, -.1); SH.planter.push({ x: c[0], y: c[1], z: FLOOR_Y[1], rot: e.rot, s: 1, sx: w - .16 }); plants(loc(x - w / 2, -.25), loc(x + w / 2, -.25), FLOOR_Y[1]); }
     for (const f of [1, 2, 3]) for (const x of [-7.6, 7.6]) { const c = loc(x, -(W_END[f] + T_END[f]) / 2 + .1); SH.umb.push({ x: c[0], y: c[1], z: FLOOR_Y[f], s: .82 }); } }
-  SH.ends.push({ hc: cl.hc, spots });
+  // koniec przy pasażu ma otwarte przeszklenie restauracji po stronie pasażu (local x)
+  spots.forEach((e, i) => SH.ends.push({ hc: cl.hc, spots: [e], open: i === (isMP ? 0 : 1) ? Math.sign(Math.cos(e.rot)) * (isMP ? 1 : -1) : 0 }));
   add(mergeGeometries(plaster.map(g => g.index ? g.toNonIndexed() : g)), M.plasterDS, { cast: true }); add(mergeGeometries(milk), M.milk, { cast: true }); add(mergeGeometries(rail), M.white, { cast: true }); }
 function plants(a, b, z) { const n = Math.max(1, Math.round(dist2(a, b) / .55)); for (let i = 0; i < n; i++) { if (rnd() < .2) continue; const t = (i + .5) / n; (rnd() < .45 ? SH.clump : SH.bush).push({ x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, z: z + .62, s: R(.3, .48) }); } }
 
 // --- modele (wywoływane, gdy zdefiniowane są MODELS i instanced) ---
-function endModel(hc) { const parts = [], put = (m, ...a) => parts.push({ g: uvBox(...a), m }), BX = 3.1;
+function endModel(hc, open = 0) { const parts = [], put = (m, ...a) => parts.push({ g: uvBox(...a), m }), BX = 3.1;
   const pane = (m, w, h, x, y, z) => { const g = new THREE.PlaneGeometry(w, h); g.translate(x, y + h / 2, z); parts.push({ g, m }); };
   // parter: cofnięta ściana z ciemnymi przeszkleniami, filary pod tarasem
   for (const x of [-hc - 1.95, -BX, BX, hc + 1.95]) put(M.plaster, .8, FLOORS[0], .8, x, FLOORS[0] / 2, -.5);
   put(M.plaster, 2 * hc + 4.6, .45, .35, 0, FLOORS[0] - .22, -.5);
-  for (const x of [-6.2, 6.2]) { pane(M.darkGlass, 4.8, 2.55, x, .05, -W_END[0] + .03); for (const d of [-2.4, -.8, .8, 2.4]) put(M.white, .07, 2.6, .07, x + d, 1.3, -W_END[0] + .05); }
+  for (const x of [-6.2, 6.2]) { if (x * open > 0) for (const d of [-1.6, 1.6]) pane(M.glass, 1.6, 2.55, x + d, .05, -W_END[0] + .03); else pane(M.darkGlass, 4.8, 2.55, x, .05, -W_END[0] + .03); for (const d of [-2.4, -.8, .8, 2.4]) put(M.white, .07, 2.6, .07, x + d, 1.3, -W_END[0] + .05); }
   pane(M.darkGlass, 2.2, 2.4, 0, .05, -W_END[0] + .03); for (const d of [-1.1, 0, 1.1]) put(M.white, .07, 2.45, .07, d, 1.22, -W_END[0] + .05);
   for (const f of [1, 2, 3]) { const y = FLOOR_Y[f], zw = -W_END[f], ze = -T_END[f], hw = hc + BALC[f], dep = ze - zw;
     for (const sd of [-1, 1]) { const x0 = BX, x1 = hw - .4, xm = sd * 6.3;
@@ -98,4 +99,4 @@ function placeShell() {
   instanced(MODELS.clump, SH.clump); instanced(MODELS.bush, SH.bush); instanced(MODELS.umbrellaWhite, SH.umb);
   const tube = x => { const g = new THREE.CylinderGeometry(.13, .13, .5, 10); g.translate(x, 1.35, 0); return { g, m: M.white }; };
   instanced(multi([{ g: uvBox(1, 1.1, .7, 0, .55, 0), m: M.plaster }, tube(-.22), tube(.22)]), SH.chim);
-  for (const e of SH.ends) instanced(endModel(e.hc), e.spots); }
+  for (const e of SH.ends) instanced(endModel(e.hc, e.open), e.spots); }

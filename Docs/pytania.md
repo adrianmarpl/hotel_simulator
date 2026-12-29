@@ -38,3 +38,7 @@ Status: [ ] otwarte, [x] odpowiedziane (odpowiedź dopisana pod pytaniem).
   na szczycie łuku. Gdzie naprawdę są wejścia, windy i klatki schodowe?
 - [ ] **P14.** Układ pięter: przyjąłem korytarz środkiem skrzydła z pokojami po obu stronach. Czy tak jest?
 - [ ] **P15.** Bufet (g05) – w którym budynku i na którym końcu skrzydła?
+
+## Pasaż i restauracje (2026-12-28)
+- [ ] **P16.** O ile metrów poniżej pasażu leży laguna z ogrodami i którędy się tam schodzi? Pod pasażem jest dolna sala – co to za restauracja?
+- [ ] **P17.** Wnętrze Kokoro i sala Il Peccato: proszę o zdjęcia ze środka. Gdzie dokładnie są drzwi?

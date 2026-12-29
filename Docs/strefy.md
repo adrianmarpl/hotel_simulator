@@ -231,6 +231,29 @@ Model: `Scripts/budynki.js`. Wymiary oznaczone „~” odczytane na oko ze zdję
 
 ---
 
+## Pasaż i restauracje: ustalenia do modelu (2026-12-28)
+
+Model: `Scripts/pasaz.js`. Źródła: 5 zdjęć w `Reference/nowe` (stan aktualny, od użytkownika).
+Patrząc na lagunę: po lewej (Tabaiba) włoska „Il Peccato”, po prawej (Maspalomas) azjatycka „Kokoro”.
+
+| Element | Ustalenie | Źródło |
+|---|---|---|
+| Nawierzchnia | jasny łamany kamień nieregularny, ciemnoszare fugi | widok ogólny, tbp-services |
+| Ścieżka | ok. 3,5 m, po bokach żywopłot w grafitowych donicach, z przerwami na przejścia | widok ogólny, tabaiba |
+| Ogródki | gładkie beżowe płytki, okrągłe ciemne stoliki, zwinięte jasne parasole, drewniane szafki kelnerskie | tabaiba, wloska |
+| Krzesła | włoska: kremowy rattan; azjatycka: ciemne plecione | wloska, widok ogólny |
+| Fasada parteru | składane szyby w czarnych ramach między słupami, belki pod donicami 1. piętra | wloska |
+| Włoska – wnętrze | czarna ryflowana lada z podświetleniem od dołu, czarna rama nad ladą, okapy, sufit z drewnianych listew, szachownica przy wejściu | wloska, tabaiba |
+| Azjatycka – szyld | jasna podświetlona tablica na pełnej ścianie od strony lobby | azjatycka |
+| Plac przy lobby | sklepy z witrynami pod czarną markizą, ciemne sofy na drewnianych podestach, niskie stoliki | tbp-services |
+
+- **ZASTĘPCZE (brak zdjęć):** wnętrze Kokoro (bar, regały, lampiony, układ stolików), sala włoskiej poza bufetem, dokładne miejsce
+  drzwi, długość restauracji (przyjęte ok. 28 m), towar w witrynach (sklepy nie są otwarte do wejścia).
+- **Pominięte za zgodą użytkownika:** zdjęcie ogólne pokazuje pod pasażem dolną kondygnację z salą i kładkę ze szklaną balustradą.
+  Model ma płaski teren; obniżenie laguny i ogrodów to osobny etap (`Docs/pytania.md`, P16).
+
+---
+
 ## Roślinność – zestawienie gatunków
 
 | Gatunek | Zdjęcia | Gdzie | Uwagi do modelu |
