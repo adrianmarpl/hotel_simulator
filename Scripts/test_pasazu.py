@@ -12,10 +12,10 @@ import unreal
 with open(os.path.join(os.path.abspath(unreal.Paths.project_dir()), 'Import', 'scene.json'), encoding='utf-8') as f:
     ROUTES = json.load(f)['routes']
 # pierwsza trasa: sam pasaż od lobby do brzegu laguny, z boku mebli na placyku
-ROUTES.insert(0, {'name': 'Pasaż', 'pts': [[3.4, -7], [3.4, -26], [0, -40], [0, -92]]})
+ROUTES.insert(0, {'name': 'Pasaż', 'pts': [[3.4, -7], [3.4, -26], [0, -40], [0, -90]]})
 levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 editor = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
-st = {'on': False, 'route': 0, 'pt': 0, 'since': 0.0, 'bad': [], 'hook': None, 'wait': 0}
+st = {'on': False, 'route': 0, 'pt': 0, 'since': 0.0, 'bad': [], 'hook': None, 'wait': 0, 't': 0.0}
 
 
 def end():
@@ -48,7 +48,8 @@ def tick(_):
                 st['bad'].append('brak postaci gracza')
                 end()
             return
-        t = unreal.GameplayStatics.get_time_seconds(world)
+        st['t'] += min(unreal.GameplayStatics.get_world_delta_seconds(world), 0.1)      # przerwa na uśpienie komputera się nie liczy
+        t = st['t']
         if t < 1.5:
             return
         if st['route'] >= len(ROUTES):

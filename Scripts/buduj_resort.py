@@ -30,7 +30,7 @@ NO_COLLISION = {'leafGeo', 'bushGeo', 'deadLeaf', 'frond', 'paddle', 'fan', 'lea
 # kolory skorygowane do zdjęć 05, 08 i 12
 TINT = {'crownshaft': (0.12, 0.2, 0.07), 'thatchDark': (0.27, 0.21, 0.15), 'lagoonFloor': (1.7, 1.75, 1.7), 'paddle': (0.85, 0.62, 0.6), 'fan': (0.8, 0.8, 0.7), 'beach': (1.5, 1.45, 1.3), 'terracotta': (1.75, 2.3, 2.3), 'roof': (0.30, 0.25, 0.22), 'royalTrunk': (1.15, 1.15, 1.12), 'plaster': (1, 1, 1), 'plasterDS': (1, 1, 1)}
 # rozległe płaszczyzny: ich pole odległości jest zbyt grube i zasłania niebo w Lumenie
-FLAT = {'grassOut', 'terracotta', 'lawn', 'plaza', 'beach', 'ground', 'lagoonFloor', 'crazy', 'terraceTile'}
+FLAT = {'grassOut', 'terracotta', 'lawn', 'plaza', 'beach', 'ground', 'lagoonFloor', 'crazy', 'terraceTile', 'hallWood'}
 TRANSLUCENT = {'glass', 'railGlass', 'curtain', 'panelCream'}
 
 
@@ -254,6 +254,9 @@ def import_meshes(materials):
             nan.set_editor_property('enabled', True)
             if mat in ('leafGeo', 'bushGeo', 'deadLeaf'):
                 nan.set_editor_property('shape_preservation', unreal.NaniteShapePreservation.PRESERVE_AREA)
+            if mat not in NO_COLLISION:      # kolizja liczy się z siatki zastępczej Nanite; uproszczona gubi krawędzie podłóg (dziura przy schodach)
+                nan.set_editor_property('fallback_target', unreal.NaniteFallbackTarget.PERCENT_TRIANGLES)
+                nan.set_editor_property('fallback_percent_triangles', 1.0)
             editor.set_nanite_settings(obj, nan, True)
         ealib.save_loaded_asset(obj)
     return meshes
@@ -344,7 +347,7 @@ def environment():
         lamp.set_light_color(unreal.LinearColor(q['color'][0], q['color'][1], q['color'][2], 1))
         lamp.set_attenuation_radius(700)
         lamp.set_cast_shadows(False)
-    spawn(unreal.PlayerStart, 'Start', (0, 9150, 110), 0, 90)
+    spawn(unreal.PlayerStart, 'Start', (0, 8850, 110), 0, 90)
 
 
 def main():

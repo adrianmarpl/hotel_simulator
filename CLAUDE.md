@@ -39,6 +39,7 @@ lobby i restauracje. Docelowo 1:1 z rzeczywistością.
   Poziom resortu: `/Game/Maps/Resort`, tworzony przez `Scripts/import_blockout.py`.
   Poziom ze zdjęciową grafiką: `/Game/Maps/Resort_Foto`. Kolejność: `python Scripts/eksport_do_unreala.py <projekt>/Import`,
   potem `Scripts/buduj_resort.py` w Unrealu, na koniec `Scripts/zrzuty.py`, `Scripts/test_chodzenia.py` i `Scripts/test_pasazu.py`.
+  Poziomy: pasaż, lobby i scena 0; laguna, ogrody i aquapark −0,75 m (`LOWH` w eksporcie); restauracja główna −3,4 m (`HL` w `Scripts/dolny.js`).
   Szybki podgląd geometrii bez Unreala: `eksport_do_unreala.py <folder> --podglad`.
 - Zmiany w edytorze rób skryptami Pythona (plugin Python Editor Script Plugin) w `Scripts/`,
   żeby każdy krok dało się powtórzyć. Uruchamianie:

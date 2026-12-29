@@ -40,9 +40,25 @@ sub("  if (o.normalScale !== undefined)", "  m.userData.tex = id; m.userData.met
 sub('function foliage(mat, amp) {', 'function foliage(mat, amp) { mat.userData.wind = amp;')
 sub('function caustics(m) {', 'function caustics(m) { m.userData.caustics = true;')
 # posadzka wokół basenów: terakota (zdj. 05, 06 i widok z góry); nawierzchnia pasażu jest w Scripts/pasaz.js
-sub("add(flatGeo(OUTER, 0, WATERS.map(w => w.ring)), M.ground);",
-    "add(flatGeo(OUTER, 0, WATERS.map(w => w.ring)), M.terracotta);")
-sub("p.name.startsWith('Plaza') ? M.plaza : M.terracotta", "p.name.startsWith('Plaza') ? M.beach : M.plaza")
+# dwa poziomy terenu (Scripts/dolny.js): add() przesuwa w dół wszystko, co powstaje przy DZ = -LOWH
+sub("function heightAt(x, y) {", """const LOWH = 0.75, LOWY = -36, LOWS = -46, HIGH = [], LISTS = {}; let DZ = 0;   // różnica poziomów, granica poziomów, koniec stoku poza działką
+const isHigh = (x, y) => HIGH.some(p => pip(x, y, p[0]) && !p.slice(1).some(h => pip(x, y, h)));
+const groundAt = (x, y) => x > TEREN.x0 && x < TEREN.x1 && y > TEREN.y0 && y < TEREN.y1 ? (isHigh(x, y) ? 0 : -LOWH) : -LOWH * Math.max(0, Math.min(1, (LOWY - y) / (LOWY - LOWS)));
+function heightAt(x, y) { const b = groundAt(x, y);""")
+sub("  if (inThatch(x, y, -0.3)) return 0.35;", "  if (inThatch(x, y, -0.3)) return b + 0.35;")
+sub("if (pip(x, y, i.ring)) return 0.4;", "if (pip(x, y, i.ring)) return b + 0.4;")
+sub("pip(x, y, w.ring)) return -w.depth;\n  return 0; }", "pip(x, y, w.ring)) return b - w.depth;\n  return b; }")
+sub("const add = (geo, mat, { cast = false, recv = true } = {}) => { const m", "const add = (geo, mat, { cast = false, recv = true } = {}) => { if (DZ) geo.translate(0, DZ, 0); const m")
+sub("add(flatGeo([[-1500, -1500], [1500, -1500], [1500, 1500], [-1500, 1500]], 0, [OUTER]), M.grassOut);", "DZ = -LOWH;")
+sub("add(flatGeo(OUTER, 0, WATERS.map(w => w.ring)), M.ground);", "")
+sub("for (const p of PLAZAS) add(", "for (const p of PLAZAS) { DZ = p.name.startsWith('Plaza') ? -LOWH : 0; add(")
+sub("const WATER_MATS = [];", "DZ = -LOWH;\nconst WATER_MATS = [];")
+sub("const FLOORS = [3.4,", "DZ = 0;\nconst FLOORS = [3.4,")
+sub("const PAVILIONS = [];", "const PAVILIONS = []; DZ = -LOWH;")
+sub("function multi(parts) {", "DZ = 0;\nfunction multi(parts) {")
+sub("y: t.cy + Math.cos(a) * t.ry * 0.58, z: 0.35, s: 1", "y: t.cy + Math.cos(a) * t.ry * 0.58, z: 0.35 - LOWH, s: 1")
+sub("bar.translate(t.cx, 0.9, -t.cy);", "bar.translate(t.cx, 0.9 - LOWH, -t.cy);")
+sub("p.name.startsWith('Plaza') ? M.plaza : M.terracotta);", "p.name.startsWith('Plaza') ? M.beach : M.plaza); }")
 sub('M.soil = pbr(', "M.beach = pbr('sand_03', 2.5, { color: 0xf1ddb8 });\nM.leafGeo = foliage(std({ map: leafGradient(false), side: THREE.DoubleSide, roughness: 0.55 }), 0.06);\n"
     "M.deadLeaf = foliage(std({ map: leafGradient('dead'), side: THREE.DoubleSide, roughness: 0.9 }), 0.06);\nM.bushGeo = foliage(std({ map: leafGradient(true), side: THREE.DoubleSide, roughness: 0.5 }), 0.03);\nM.steel = std({ color: 0x5d6b66, roughness: 0.35, metalness: 0.7 });\nM.soil = pbr(")
 # dno laguny: łagodne zejście od plaży, potem głęboko (informacja od użytkownika, 2026-12-19)
@@ -162,7 +178,7 @@ sub("const D = new THREE.Object3D();", r'''const BR = window.POMOSTY;
 // wolne dojście do wody na osi alei od lobby
 const onAlley = p => Math.abs(p.x) < 2.2 && p.y > -104 && p.y < -84;
 const nearBridge = p => onAlley(p) || BR.bridges.some(({ a, b }) => nearest(p.x, p.y, [a, b]).d < 1.7);
-for (const { a, b } of BR.bridges) { const L = dist2(a, b), yaw = Math.atan2(b[1] - a[1], b[0] - a[0]), W = BR.width_m, place = g => { g.rotateY(yaw); g.translate((a[0] + b[0]) / 2, 0, -(a[1] + b[1]) / 2); return g; };
+for (const { a, b } of BR.bridges) { const L = dist2(a, b), yaw = Math.atan2(b[1] - a[1], b[0] - a[0]), W = BR.width_m, place = g => { g.rotateY(yaw); g.translate((a[0] + b[0]) / 2, -LOWH, -(a[1] + b[1]) / 2); return g; };
   const deck = []; for (let x = -L / 2 + .07; x < L / 2; x += .145) { const g = box(.135, .04, W, x, .28 + R(-.003, .003), 0), uv = g.attributes.uv, ou = R(0, 2); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .135 + ou, uv.getY(i) * W); deck.push(place(g)); }
   add(mergeGeometries(deck), M.deck, { cast: true });
   add(place(box(L, .05, W, 0, .235, 0)), M.darkWood, { cast: true });
@@ -195,8 +211,8 @@ sub("const cg = (sa, sb, side, f, h) => { const p1", "const cg = (sa, sb, side, 
 sub("INT.push({ b, cl,", "INT.push({ cores, cums, b, cl,")
 a = src.index("for (const I of INT) { const b = I.b, core = I.core, slabs = []")
 b = src.index("// --- wnętrza ---", a)
-src = src[:a] + (ROOT / 'Scripts/budynki.js').read_text(encoding='utf-8') + (ROOT / 'Scripts/pasaz.js').read_text(encoding='utf-8') + src[b:]
-sub("instanced(MODELS.divider, DIV);", "placeShell(); placePassage();")
+src = src[:a] + (ROOT / 'Scripts/budynki.js').read_text(encoding='utf-8') + (ROOT / 'Scripts/pasaz.js').read_text(encoding='utf-8') + (ROOT / 'Scripts/dolny.js').read_text(encoding='utf-8') + src[b:]
+sub("instanced(MODELS.divider, DIV);", "placeShell(); placePassage(); placeLower();")
 # pasaż: strefy na parterze (restauracja, sklepy) i otwory w ścianach pod przeszklenia
 sub("const DIV = [], WINS = []", """function pasZones(cl, isMP, sL) { const S = u => isMP ? u : cl.len - u, U = s => isMP ? s : cl.len - s, uL = U(sL);
   const ub = [...new Set(bays(cl, -1).flatMap(b => [U(b.s0), U(b.s1)]).map(u => +u.toFixed(3)))].sort((a, b) => a - b).filter((u, i, r) => !i || u - r[i - 1] > .1);
@@ -224,7 +240,7 @@ src = src[:end] + (ROOT / 'Scripts/unreal_eksport.js').read_text(encoding='utf-8
 if '--podglad' in sys.argv:
     sub("await post('KONIEC', 'ok');", """await new Promise(r => setTimeout(r, 2500));
   scene.fog = null; for (const m of Object.values(M)) { m.polygonOffset = false; m.needsUpdate = true; } hemi.intensity = 1.6; sun.intensity = 2.5; sun.position.set(-60, 90, 130); sun.castShadow = false; scene.background = new THREE.Color(0x9cc4e8); renderer.toneMappingExposure = .8; renderer.setPixelRatio(1); renderer.setSize(1400, 850);
-  const VW = { ogolny: [0, -96, 2.6, 0, 0, 75], z_gory: [0, -8, 7.5, 180, -14, 75], sklepy: [0, -10, 1.7, 180, 6, 80], wloska_zewn: [1.2, -58, 1.7, 140, 2, 75], azjat_zewn: [-1.4, -46, 1.7, 205, 4, 70],
+  const VW = { ogolny: [0, -90.5, 1.9, 0, -8, 75], schody: [0, -89, 1.7, 180, -18, 80], od_laguny: [5, -101, .85, -8, 4, 80], zejscie: [32.2, -88.9, .8, 272, -9, 66], dolna: [19, -87.7, -1.7, 285, 0, 85], przekroj: [50, -112, 14, -55, -14, 60], ogrod: [-45, -40, 1, 0, -4, 80], aquapark: [-104, -50, 4, 20, -8, 80], z_gory: [0, -8, 7.5, 180, -14, 75], sklepy: [0, -10, 1.7, 180, 6, 80], wloska_zewn: [1.2, -58, 1.7, 140, 2, 75], azjat_zewn: [-1.4, -46, 1.7, 205, 4, 70],
     wloska_wejscie: [0.5, -66, 1.7, 90, 0, 80], azjat_wejscie: [-0.5, -57, 1.7, 270, 0, 80], wloska_wn: [9, -77.5, 1.7, 20, -3, 85], azjat_wn: [-9, -77, 1.7, -20, -3, 85], plan: [0, -52, 95, 0, -89.9, 50] };
   for (const [k, [x, y, z, az, pit, fov]] of Object.entries(VW)) { const c = new THREE.PerspectiveCamera(fov, 1400 / 850, .05, 900); c.rotation.order = 'YXZ'; c.position.set(x, z, -y); c.rotation.set(pit * Math.PI / 180, -az * Math.PI / 180, 0);
     renderer.render(scene, c); renderer.render(scene, c); await post('podglad_' + k + '.png', await canvasBlob(renderer.domElement)); }

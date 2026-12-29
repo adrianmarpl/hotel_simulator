@@ -52,7 +52,7 @@ for (const I of INT) { const { cl, isMP, pas } = I, { S, ub, r0, r1, front, sh0,
   const set = (chair, u, o, z = .02, n = 2) => { put('table', u, o, 'u', z); put(chair, u - .72, o, 'u', z); put(chair, u + .72, o, '-u', z); if (n > 2) { put(chair, u, o - .72, 'o', z); put(chair, u, o + .72, '-o', z); } };
 
   // --- krawędź pasażu (do nawierzchni) ---
-  const wS = Math.abs(P(10, 0)[0]) - 2.2, edge = [P(-12, wS), P(-4.2, wS), P(-4.2, hc), P(0, hc)];   // ku lagunie zwęża się do ścieżki 4,4 m
+  const sd = isMP ? -1 : 1, uT = isMP ? -4.2 : -3.5, edge = [[sd * 1.8, -91], [sd * 1.8, -85.2], P(uT, hc), P(0, hc)];   // uT = krawędź tarasu, dalej kładka szer. 3,6 m (Scripts/dolny.js)
   for (let u = 2; u < 90; u += 1.5) { const p = P(u, hc); if (p[1] > -4.6) break; edge.push(p); } pasEdge.push(edge);
 
   // --- fasada restauracji: słupy, składane szyby w czarnych ramach, wsporniki pod tarasem ---
@@ -100,15 +100,15 @@ for (const I of INT) { const { cl, isMP, pas } = I, { S, ub, r0, r1, front, sh0,
 
   // --- ogródek przed restauracją: płytki, stoliki, złożone parasole, żywopłot w donicach ---
   const oc = Math.abs(P(10, 0)[0]), HX = 1.72, oH = oc - HX - .25, oT = oc - HX - .5;                                  // oc = odległość osi skrzydła od osi pasażu
-  pg(M.terraceTile, flatGeo(quad(-4.2, r1, hc, oT), .024)); pg(M.terraceTile, flatGeo(quad(-4.2, r0, -1, hc), .024));
+  pg(M.terraceTile, flatGeo(quad(uT, r1, hc, oT), .024)); pg(M.terraceTile, flatGeo(quad(uT, r0, -hc, hc), .024));
   const uGap = r0 + 5.2, gaps = [[uDoor - 1.35, uDoor + 1.35], [uGap - .7, uGap + .7]], free = (u, m = 0) => gaps.every(([a, b]) => u < a - m || u > b + m);
-  { const cuts = [-3.6, gaps[1][0], gaps[1][1], gaps[0][0], gaps[0][1], r1]; for (let k = 0; k < 6; k += 2) { const a = cuts[k], b = cuts[k + 1], n = Math.round((b - a) / 1.2);
+  { const cuts = [uT + .5, gaps[1][0], gaps[1][1], gaps[0][0], gaps[0][1], r1]; for (let k = 0; k < 6; k += 2) { const a = cuts[k], b = cuts[k + 1], n = Math.round((b - a) / 1.2);
       for (let i = 0; i < n; i++) { const p0 = a + (b - a) * i / n, p1 = a + (b - a) * (i + 1) / n, c = P((p0 + p1) / 2, oH), g = uvBox(.48, .55, p1 - p0 - .02, 0, 0, 0); g.translate(c[0], .275, -c[1]); pg(M.graphite, g); }
       for (let u = a + .2; u < b - .1; u += .42) { const c = P(u, oH + R(-.05, .05)); (rnd() < .4 ? SH.clump : SH.bush).push({ x: c[0], y: c[1], z: .5, s: R(.36, .5) }); } } }
   for (const o of [oT - .95, hc + 1.15]) for (let u = 1.9; u < r1 - (isMP ? 4 : 1); u += 2.45) if (free(u, 1.2)) set(CH, u, o, .026);
   for (let u = 3.1; u < r1 - 1; u += 4.9) if (free(u, .4)) put('parasol', u, oT - .35, 'o', .026);
   for (const u of [uDoor + 2.0, r0 + 12.4]) if (free(u, .3)) bx(M.oak, u - .3, u + .3, oT - .55, oT - .1, .026, 1.05);
-  for (const o of [4.4, 8.1, 10.1]) { set(CH, .9, o, .026); set(CH, -2.2, o, .026); }                                      // taras od strony laguny (zdj. widok ogólny)
+  for (const o of [-7.6, -4.6, 4.4, 8.1, 10.1]) { set(CH, .9, o, .026); set(CH, -2.2, o, .026); }                                      // taras od strony laguny (zdj. widok ogólny)
 
   // trasa dla Scripts/test_pasazu.py: z pasażu drzwiami do środka, przez salę i wyjściem na taras od strony laguny
   { const oi = isMP ? 7.05 : 8.2; PAST.push({ name: isMP ? 'Kokoro' : 'Il Peccato', pts: [P(uDoor, oc - .4), P(uDoor, hc + 1.5), P(uDoor, oi), P(r0 + 1.1, oi), P(r0 + 1.0, 6.2), P(-1, 6.2)] }); }

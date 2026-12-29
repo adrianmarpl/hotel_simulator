@@ -41,4 +41,7 @@ Status: [ ] otwarte, [x] odpowiedziane (odpowiedź dopisana pod pytaniem).
 
 ## Pasaż i restauracje (2026-12-28)
 - [ ] **P16.** O ile metrów poniżej pasażu leży laguna z ogrodami i którędy się tam schodzi? Pod pasażem jest dolna sala – co to za restauracja?
+  Odpowiedź (2026-12-29): nisko leży tylko restauracja główna (obniżony dziedziniec, zdj. zejscie_poziomdolny_restauracjaglowna).
+  Laguna jest kilka stopni poniżej kładki. Wysokości z perspektywy zdjęcia: laguna −0,75 m, restauracja −3,4 m.
+  Nadal otwarte: liczba stopni w obu miejscach, czy na zachodnim końcu dziedzińca też są schody.
 - [ ] **P17.** Wnętrze Kokoro i sala Il Peccato: proszę o zdjęcia ze środka. Gdzie dokładnie są drzwi?

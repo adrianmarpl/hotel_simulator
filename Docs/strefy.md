@@ -249,8 +249,23 @@ Patrząc na lagunę: po lewej (Tabaiba) włoska „Il Peccato”, po prawej (Mas
 
 - **ZASTĘPCZE (brak zdjęć):** wnętrze Kokoro (bar, regały, lampiony, układ stolików), sala włoskiej poza bufetem, dokładne miejsce
   drzwi, długość restauracji (przyjęte ok. 28 m), towar w witrynach (sklepy nie są otwarte do wejścia).
-- **Pominięte za zgodą użytkownika:** zdjęcie ogólne pokazuje pod pasażem dolną kondygnację z salą i kładkę ze szklaną balustradą.
-  Model ma płaski teren; obniżenie laguny i ogrodów to osobny etap (`Docs/pytania.md`, P16).
+
+### Poziomy i restauracja główna (2026-12-29)
+
+Model: `Scripts/dolny.js`. Wysokości w `site_data.json` są względem lokalnego terenu; eksport obniża teren laguny o `LOWH`.
+
+| Element | Ustalenie | Źródło |
+|---|---|---|
+| Pasaż, tarasy Il Peccato i Kokoro | poziom 0 | |
+| Taras basenowy, laguna | ok. **0,75 m** niżej; z kładki schodzi się kilkoma stopniami | zejscie (perspektywa), użytkownik |
+| Restauracja główna (poziom −1) | obniżony dziedziniec ok. **3,4 m** poniżej pasażu, między budynkami a tarasem basenowym, otwarty na salę pod budynkami | zejscie, widok ogólny |
+| Zejście | szerokie schody z terakoty z ciemnymi krawędziami na wschodnim końcu dziedzińca, w kierunku zachodnim; obok rabata | zejscie |
+| Mur od strony basenu | kamień łamany, biała czapka, pas białego żwiru, szklana balustrada | zejscie |
+| Wyposażenie | duże kwadratowe białe parasole w rzędzie przy budynku, długie białe stoły przy murze, szare krzesła, krzesełka dziecięce | zejscie |
+| Kładka | szer. ok. 3,6 m, łamany kamień, szklane balustrady, przechodzi nad dziedzińcem | oba |
+
+- **ZASTĘPCZE:** dokładne wysokości, granica poziomów na y = −36, stok poza działką, stopnie do ogrodów i boczne, wnętrze sali pod
+  budynkami z bufetem, zachodni koniec dziedzińca (przyjęty mur bez schodów).
 
 ---
 
