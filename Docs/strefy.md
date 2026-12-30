@@ -267,6 +267,27 @@ Model: `Scripts/dolny.js`. Wysokości w `site_data.json` są względem lokalnego
 - **ZASTĘPCZE:** dokładne wysokości, granica poziomów na y = −36, stok poza działką, stopnie do ogrodów i boczne, wnętrze sali pod
   budynkami z bufetem, zachodni koniec dziedzińca (przyjęty mur bez schodów).
 
+### Food Market – restauracja główna, poziom −1 (2026-12-30)
+
+Model: `Scripts/foodmarket.js` (sala pod budynkami, za szklanym frontem od dziedzińca). Zdjęcia: `Reference/foodmarket/` (zdjęcia hotelu
+z sieci i Google Maps – tylko jako wzór, nie jako tekstury).
+
+| Element | Ustalenie | Zdjęcia |
+|---|---|---|
+| Front od dziedzińca | bezramowe szkło między słupami obłożonymi jasnym drewnem, kinkiety na słupach | 5, 6, 7, 9 |
+| Sufit | biały z downlightami; przy szybie drewniane belki prostopadle do frontu | 1, 5, 6, 9 |
+| Podłoga | jasna deska dębowa przy szybie, w głębi duże szare płyty | 2, 3, 6, 9 |
+| Bufet | lady z szarobeżowych paneli z podświetlonymi niszami na talerze i listwą LED, biały blat, kamienny filar, czarne ramy z szybami nad ladą | 1 |
+| Regały | biała rama na drewnianym murku, półki z ceramiką (ciemne dzbany, białe wazony, szare misy) | 2, 3, 4 |
+| Słupy w sali | białe, ryflowane, podświetlone; przy osi z drewnianych listew z roślinami na górze | 3 |
+| Meble | okrągłe stoły z grafitowymi krzesłami; kwadratowe dębowe z krzesłami ze szczebelkami; beżowe kanapy pod ścianą, stoły na czarnych nogach, żółte krzesła | 2, 3, 4, 6, 9 |
+| Lampy | słomkowe „kapelusze”, szklane kule, duża podwójna rattanowa | 2, 3, 9 |
+| Ściany | drewniane ramy z podświetlonymi białymi panelami | 8, 9 |
+| Dziedziniec | mur od strony sali z białego kamienia, rośliny; promienniki ciepła przy szybie | 7, 9 |
+
+- **ZASTĘPCZE:** układ stref (strefa przy szybie, linia regałów między słupami, bufety i kanapy w głębi), liczba stolików, położenie
+  bufetów, wejścia w szklanej ścianie (na osi kładki i przy schodach). Nie odwzorowano napisu „Food Market” na szybie.
+
 ---
 
 ## Roślinność – zestawienie gatunków

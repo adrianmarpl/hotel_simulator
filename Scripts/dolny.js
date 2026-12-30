@@ -7,6 +7,7 @@ const YT = -85.2, YB = -91, HW = 1.8, HX0 = -25.1, HX1 = at(INT.find(I => !I.isM
 M.hallWood = pbr('weathered_planks', 1.8, { color: 0xc4a284 });
 M.rockDS = pbr('rock_wall_08', 1.8, { side: THREE.DoubleSide }); M.pebble = std({ color: 0xe9e7e1, roughness: 0.95 });
 M.stone = std({ color: 0x8d8f90, roughness: 0.7 });
+M.stackStone = pbr('rock_wall_08', 0.9, { color: 0xf4f1ea, side: THREE.DoubleSide });   // biały kamień od strony sali (foodmarket_7, _9)
 const LG = new Map(), lp = (m, g) => { if (!LG.has(m)) LG.set(m, []); LG.get(m).push(g.index ? g.toNonIndexed() : g); };
 const rect = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], cl0 = r => [r.concat([r[0]])];
 const lbox = (m, x0, x1, y0, y1, z0, z1) => lp(m, uvBox(x1 - x0, z1 - z0, y1 - y0, (x0 + x1) / 2, (z0 + z1) / 2, -(y0 + y1) / 2));
@@ -44,10 +45,10 @@ for (const sd of [-1, 1]) { railing([sd * (HW + .05), YT], [sd * (HW + .05), YB]
 for (const [x, y1] of [[HX0 + .06, -81], [HX1 - .06, -81.7]]) railing([x, YT], [x, y1]);
 stairs('do laguny', [0, YB], [0, -1], 2 * HW, LOWH);
 
-// --- restauracja główna: dziedziniec 5,8 m i sala pod budynkami, otwarta od południa ---
+// --- restauracja główna (Food Market, wnętrze w Scripts/foodmarket.js): dziedziniec 5,8 m i sala pod budynkami, otwarta od południa ---
 lp(M.hallWood, flatGeo(rect(HX0, XE, YB, HY), -HL + .02)); lp(M.ceil, flatGeo(rect(HX0, HX1, YT, HY), -.32)); for (const [a, b] of [[[HX0, HY], [HX1, HY]], [[HX0, YT], [HX0, HY]], [[HX1, YT], [HX1, HY]]]) lp(M.wallIn, wallAB(a, b, -HL, 0));
 // mur oporowy z kamienia od strony basenu, biała czapka i pas żwiru, szklana balustrada (zdj. zejście)
-for (const [a, b] of [[[HX0, YB], [XE, YB]], [[HX0, YB], [HX0, YT]], [[HX1, YT], [XE, YT]]]) lp(M.rockDS, wallAB(a, b, -HL, -LOWH + .01));
+for (const [a, b] of [[[HX0, YB], [XE, YB]], [[HX0, YB], [HX0, YT]], [[HX1, YT], [XE, YT]]]) lp(a[1] === YB && b[1] === YB ? M.stackStone : M.rockDS, wallAB(a, b, -HL, -LOWH + .01));
 for (const [x0, x1] of [[HX0, -HW - .12], [HW + .12, XE]]) { lbox(M.white, x0, x1, YB - .12, YB + .1, -LOWH, -LOWH + .2); lbox(M.white, x0, x1, YB - .7, YB - .62, -LOWH, -LOWH + .2); lbox(M.pebble, x0, x1, YB - .62, YB - .12, -LOWH, -LOWH + .16); railing([x0, YB - .66], [x1, YB - .66], -LOWH + .18); }
 lbox(M.rock, HX1 + .02, XE, YT, YT + .45, -LOWH, -LOWH + .55); railing([HX0 - .06, YB], [HX0 - .06, YT], -LOWH);
 // szerokie schody z terakoty na wschodnim końcu, obok rabata w kamiennym murku
@@ -57,12 +58,9 @@ LISTS.bed = []; for (let x = 25.6; x < XE - .3; x += .75) { LISTS.bed.push([x, -
 lbox(M.plaster, HX0, HX1, YT - .02, YT + .3, -.62, -.004);
 { const T = [], C = [], UM = [], SC = [], colX = [-24.4, -18.4, -12.4, -6.3, 6.3, 12.2, 18, 23.7];
   for (const x of colX) for (const y of [YT + .35, -77.6]) { lbox(M.plaster, x - .3, x + .3, y - .3, y + .3, -HL, -.32); for (const s of [-1, 1]) { lbox(M.steelHood, x - .06, x + .06, y + s * .34 - .04, y + s * .34 + .04, -1.45, -1.15); lbox(M.lamp, x - .05, x + .05, y + s * .34 - .03, y + s * .34 + .03, -1.15, -1.13); } }
-  // długi bufet z szarego kamienia przy tylnej ścianie (g05 – położenie nieznane, tu zastępczo)
-  for (const [a, b] of [[HX0 + 2, -4], [4, HX1 - 2]]) { lbox(M.stone, a, b, HY + -2.6, HY - 1.8, -HL, -HL + .9); lbox(M.white, a - .05, b + .05, HY - 2.65, HY - 1.75, -HL + .9, -HL + .95);
-    for (let x = a + .8; x < b - .3; x += 1.2) SC.push({ x, y: HY - 2.2, z: -HL + .95, s: 1, rot: 0 }); for (let x = a; x <= b + .01; x += (b - a) / 6) lbox(M.black, x - .02, x + .02, HY - 2.25, HY - 2.2, -HL + .95, -HL + 1.55); lbox(M.glass, a, b, HY - 2.24, HY - 2.22, -HL + 1.15, -HL + 1.55); }
   const seat = (x, y) => { if (colX.some(c => Math.abs(c - x) < 1.1) && Math.abs(-77.6 - y) < 1.2) return;
     T.push({ x, y, z: -HL + .02, rot: 0, s: 1 }); for (const dx of [-.42, .42]) for (const sy of [-1, 1]) C.push({ x: x + dx, y: y + sy * .72, z: -HL + .02, rot: rotTo(0, -sy), s: 1 }); };
-  for (const y of [-75.4, -79.6, -82.4]) for (let x = HX0 + 2.2; x < HX1 - 1.4; x += 3.05) if (Math.abs(x) > 1.8) seat(x, y);
+  // stoliki w sali: Scripts/foodmarket.js
   for (let x = HX0 + 1.9; x < 20.5; x += 4.6) { seat(x, -89.5); seat(x + 1.5, -89.5); }                          // długie, zestawione stoły przy murze
   for (let x = HX0 + 2.4; x < 23; x += 3.5) if (Math.abs(x) > 4.4) UM.push({ x, y: -86.35, z: -HL + .02, s: 1, rot: Math.PI / 4 });
   LISTS.kids = [-90.2, -89.4, -88.6].map(y => ({ x: 23.6, y, z: -HL + .02, rot: rotTo(-1, 0), s: 1 }));

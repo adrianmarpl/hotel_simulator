@@ -44,4 +44,6 @@ Status: [ ] otwarte, [x] odpowiedziane (odpowiedź dopisana pod pytaniem).
   Odpowiedź (2026-12-29): nisko leży tylko restauracja główna (obniżony dziedziniec, zdj. zejscie_poziomdolny_restauracjaglowna).
   Laguna jest kilka stopni poniżej kładki. Wysokości z perspektywy zdjęcia: laguna −0,75 m, restauracja −3,4 m.
   Nadal otwarte: liczba stopni w obu miejscach, czy na zachodnim końcu dziedzińca też są schody.
+- [ ] **P18.** Food Market (poziom −1): jaki jest układ sali? Gdzie stoją bufety, regały i kanapy, gdzie są wejścia ze szklanej ściany?
+  Czy sala ciągnie się pod oboma budynkami? Na razie układ zastępczy (Scripts/foodmarket.js), wygląd elementów ze zdjęć.
 - [ ] **P17.** Wnętrze Kokoro i sala Il Peccato: proszę o zdjęcia ze środka. Gdzie dokładnie są drzwi?

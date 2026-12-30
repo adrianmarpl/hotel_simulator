@@ -28,7 +28,7 @@ with open(os.path.join(SRC, 'scene.json'), encoding='utf-8') as f:
 NO_COLLISION = {'leafGeo', 'bushGeo', 'deadLeaf', 'frond', 'paddle', 'fan', 'leaves', 'skirt', 'nut', 'fabric', 'curtain',
                 'panelCream', 'lamp', 'woda_laguna', 'woda_basen', 'woda_aquapark'}
 # kolory skorygowane do zdjęć 05, 08 i 12
-TINT = {'crownshaft': (0.12, 0.2, 0.07), 'thatchDark': (0.27, 0.21, 0.15), 'lagoonFloor': (1.7, 1.75, 1.7), 'paddle': (0.85, 0.62, 0.6), 'fan': (0.8, 0.8, 0.7), 'beach': (1.5, 1.45, 1.3), 'terracotta': (1.75, 2.3, 2.3), 'roof': (0.30, 0.25, 0.22), 'royalTrunk': (1.15, 1.15, 1.12), 'plaster': (1, 1, 1), 'plasterDS': (1, 1, 1)}
+TINT = {'oakClad': (2.3, 1.85, 1.35), 'beam': (1.8, 1.35, 0.95), 'hallWood': (2.0, 1.65, 1.25), 'crownshaft': (0.12, 0.2, 0.07), 'thatchDark': (0.27, 0.21, 0.15), 'lagoonFloor': (1.7, 1.75, 1.7), 'paddle': (0.85, 0.62, 0.6), 'fan': (0.8, 0.8, 0.7), 'beach': (1.5, 1.45, 1.3), 'terracotta': (1.75, 2.3, 2.3), 'roof': (0.30, 0.25, 0.22), 'royalTrunk': (1.15, 1.15, 1.12), 'plaster': (1, 1, 1), 'plasterDS': (1, 1, 1)}
 # rozległe płaszczyzny: ich pole odległości jest zbyt grube i zasłania niebo w Lumenie
 FLAT = {'grassOut', 'terracotta', 'lawn', 'plaza', 'beach', 'ground', 'lagoonFloor', 'crazy', 'terraceTile', 'hallWood'}
 TRANSLUCENT = {'glass', 'railGlass', 'curtain', 'panelCream'}
