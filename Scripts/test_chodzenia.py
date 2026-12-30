@@ -56,7 +56,7 @@ def tick(dt):
             end('BŁĄD: postać spadła pod teren')
         elif p.y > 13950:
             # środek postaci jest ok. 1 m nad stopami; na dnie głębokiej części musi być poniżej terenu
-            ok = st['low'] < 0
+            ok = st['low'] / 100 < -0.75      # laguna leży 0,75 m poniżej pasażu (LOWH)
             end(('OK: weszła do laguny i wyszła na plażę' if ok else 'BŁĄD: szła po powierzchni wody') + ', najniżej {:.2f} m'.format(st['low'] / 100))
         elif t > LIMIT:
             end('ZABLOKOWANA przy x={:.1f}, y={:.1f}, najniżej {:.2f} m'.format(p.x / 100, -p.y / 100, st['low'] / 100))

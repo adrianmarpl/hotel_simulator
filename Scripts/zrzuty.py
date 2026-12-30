@@ -24,8 +24,27 @@ VIEWS = {
     '08_plaza': (2.0, -112.5, 1.6, 180, 3, 66, 1600, 900),
     '09_pawilon_E': (41.0, -100.0, 1.6, 217, 4, 72, 1600, 738),
     'z_gory': (0.0, -190.0, 62.0, 0, -35, 70, 1600, 900),
+    # pasaż i restauracje (Reference/nowe)
+    'pasaz_od_laguny': (0.0, -90.6, 1.9, 0, -9, 78, 1400, 1130),
+    'dolny_schody': (0.0, -88.5, 1.7, 180, -16, 80, 1400, 850),
+    'dolny_od_laguny': (5.0, -101.0, 1.7, -8, 5, 80, 1400, 850),
+    'dolny_zejscie': (32.2, -88.9, 1.55, 272, -9, 66, 1200, 1200),
+    'sala_glowna': (19.0, -87.7, 1.7, 285, 0, 85, 1400, 850),
+    'dolny_ogrod': (-45.0, -40.0, 1.7, 0, 6, 80, 1400, 850),
+    'dolny_aquapark': (-104.0, -52.0, 1.7, 20, 4, 80, 1400, 850),
+    'pasaz_z_gory': (0.0, -38.0, 7.0, 180, -12, 72, 1280, 720),
+    'pasaz_sklepy': (0.0, -10.0, 1.6, 180, 9, 78, 1000, 1000),
+    'wloska_z_pasazu': (3.0, -53.5, 1.7, 155, 3, 78, 1478, 830),
+    'azjatycka_z_pasazu': (-2.6, -47.0, 1.7, 200, 6, 72, 1245, 930),
+    'wloska_wnetrze': (9.0, -77.5, 1.7, 20, -3, 85, 1400, 850),
+    'azjatycka_wnetrze': (-9.0, -77.0, 1.7, -20, -3, 85, 1400, 850),
     'brzeg_N_start': (0.0, -91.5, 1.6, 180, 0, 80, 1600, 900),
 }
+# ZRZUTY=pasaz,wloska – tylko widoki, których nazwa zaczyna się od podanych słów
+if os.environ.get('ZRZUTY'):
+    VIEWS = {k: v for k, v in VIEWS.items() if k.startswith(tuple(os.environ['ZRZUTY'].split(',')))}
+# wysokość liczona od terenu laguny (LOWH w eksporcie) albo od podłogi restauracji głównej (HL w dolny.js)
+LOW = ('12_', '06_', '08_', '09_', 'parter_', 'ogrod_', 'dolny_od', 'dolny_zejscie', 'dolny_ogrod', 'dolny_aqua')
 auto = unreal.AutomationLibrary
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 queue = list(VIEWS.items())
@@ -34,6 +53,10 @@ state = {'task': None, 'cam': None, 'ready': 0, 'path': None, 'hook': None, 'fra
 
 def aim(v):
     x, y, h, az, pitch, fov, w, hh = v
+    if queue[0][0].startswith(LOW):
+        h -= 0.75
+    elif queue[0][0].startswith('sala_'):
+        h -= 3.4
     cam = state['cam'] or actors.spawn_actor_from_class(unreal.CameraActor, unreal.Vector(0, 0, 0))
     state['cam'] = cam
     cam.set_actor_location_and_rotation(unreal.Vector(x * 100, -y * 100, h * 100),

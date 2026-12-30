@@ -231,6 +231,44 @@ Model: `Scripts/budynki.js`. Wymiary oznaczone „~” odczytane na oko ze zdję
 
 ---
 
+## Pasaż i restauracje: ustalenia do modelu (2026-12-28)
+
+Model: `Scripts/pasaz.js`. Źródła: 5 zdjęć w `Reference/nowe` (stan aktualny, od użytkownika).
+Patrząc na lagunę: po lewej (Tabaiba) włoska „Il Peccato”, po prawej (Maspalomas) azjatycka „Kokoro”.
+
+| Element | Ustalenie | Źródło |
+|---|---|---|
+| Nawierzchnia | jasny łamany kamień nieregularny, ciemnoszare fugi | widok ogólny, tbp-services |
+| Ścieżka | ok. 3,5 m, po bokach żywopłot w grafitowych donicach, z przerwami na przejścia | widok ogólny, tabaiba |
+| Ogródki | gładkie beżowe płytki, okrągłe ciemne stoliki, zwinięte jasne parasole, drewniane szafki kelnerskie | tabaiba, wloska |
+| Krzesła | włoska: kremowy rattan; azjatycka: ciemne plecione | wloska, widok ogólny |
+| Fasada parteru | składane szyby w czarnych ramach między słupami, belki pod donicami 1. piętra | wloska |
+| Włoska – wnętrze | czarna ryflowana lada z podświetleniem od dołu, czarna rama nad ladą, okapy, sufit z drewnianych listew, szachownica przy wejściu | wloska, tabaiba |
+| Azjatycka – szyld | jasna podświetlona tablica na pełnej ścianie od strony lobby | azjatycka |
+| Plac przy lobby | sklepy z witrynami pod czarną markizą, ciemne sofy na drewnianych podestach, niskie stoliki | tbp-services |
+
+- **ZASTĘPCZE (brak zdjęć):** wnętrze Kokoro (bar, regały, lampiony, układ stolików), sala włoskiej poza bufetem, dokładne miejsce
+  drzwi, długość restauracji (przyjęte ok. 28 m), towar w witrynach (sklepy nie są otwarte do wejścia).
+
+### Poziomy i restauracja główna (2026-12-29)
+
+Model: `Scripts/dolny.js`. Wysokości w `site_data.json` są względem lokalnego terenu; eksport obniża teren laguny o `LOWH`.
+
+| Element | Ustalenie | Źródło |
+|---|---|---|
+| Pasaż, tarasy Il Peccato i Kokoro | poziom 0 | |
+| Taras basenowy, laguna | ok. **0,75 m** niżej; z kładki schodzi się kilkoma stopniami | zejscie (perspektywa), użytkownik |
+| Restauracja główna (poziom −1) | obniżony dziedziniec ok. **3,4 m** poniżej pasażu, między budynkami a tarasem basenowym, otwarty na salę pod budynkami | zejscie, widok ogólny |
+| Zejście | szerokie schody z terakoty z ciemnymi krawędziami na wschodnim końcu dziedzińca, w kierunku zachodnim; obok rabata | zejscie |
+| Mur od strony basenu | kamień łamany, biała czapka, pas białego żwiru, szklana balustrada | zejscie |
+| Wyposażenie | duże kwadratowe białe parasole w rzędzie przy budynku, długie białe stoły przy murze, szare krzesła, krzesełka dziecięce | zejscie |
+| Kładka | szer. ok. 3,6 m, łamany kamień, szklane balustrady, przechodzi nad dziedzińcem | oba |
+
+- **ZASTĘPCZE:** dokładne wysokości, granica poziomów na y = −36, stok poza działką, stopnie do ogrodów i boczne, wnętrze sali pod
+  budynkami z bufetem, zachodni koniec dziedzińca (przyjęty mur bez schodów).
+
+---
+
 ## Roślinność – zestawienie gatunków
 
 | Gatunek | Zdjęcia | Gdzie | Uwagi do modelu |
