@@ -56,6 +56,6 @@ async function exportAll() {
     g.putImageData(id, 0, 0); await post('T_caustics.png', await canvasBlob(c)); }
   const glb = await new GLTFExporter().parseAsync(root, { binary: true }); await post('resort.glb', new Blob([glb]));
   out.lights = PASL; out.routes = PAST; out.water = WATERS.map(w => ({ name: w.name, kind: w.kind }));
-  out.movers = MOVERS; out.views = recViews();
+  out.movers = MOVERS; out.lifts = LIFTS; out.views = recViews();
   await post('scene.json', JSON.stringify(out)); await post('KONIEC', 'ok'); }
 exportAll().catch(e => post('BLAD', String(e.stack || e)));

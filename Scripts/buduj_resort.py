@@ -335,6 +335,37 @@ def channels_of(section):
     return []
 
 
+def windy_na_przyciski():
+    """Aktor RS_ENV_Windy klasy AWindyResort (Unreal/Source): windy jeżdżą na wezwanie i na wybrane piętro."""
+    actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    mgr = actors.spawn_actor_from_class(unreal.WindyResort, unreal.Vector(0, 0, 0))
+    mgr.set_actor_label('RS_ENV_Windy')
+    mgr.set_folder_path('Otoczenie')
+    V = lambda x, y, z: unreal.Vector(x * 100, -y * 100, z * 100)
+    out = []
+    for L in SCENE['lifts']:
+        w = unreal.Winda()
+        cab = MOVER_ACTORS.get(L['cab'], [])
+        if not cab:
+            problems.append('windy: brak kabiny ' + L['cab'])
+            continue
+        doors, lv, mv = [], [], []
+        for d in L['doors']:
+            for a in MOVER_ACTORS.get(d['id'], []):
+                doors.append(a)
+                lv.append(d['lv'])
+                mv.append(V(d['open'][0], d['open'][1], 0))
+        for k, v in (('nazwa', L['id']), ('kabina', cab), ('drzwi', doors), ('drzwi_przystanek', lv), ('drzwi_ruch', mv),
+                     ('poziomy', [z * 100 for z in L['levels']]), ('nazwy', L['names']),
+                     ('przyciski_kabiny', [V(*b) for b in L['cabButtons']]), ('przywolania', [V(*b) for b in L['callButtons']]),
+                     ('os', V(L['axis'][0], L['axis'][1], 0)), ('przod', unreal.Vector(L['fwd'][0], -L['fwd'][1], 0))):
+            w.set_editor_property(k, v)
+        out.append(w)
+    mgr.set_editor_property('windy', out)
+    unreal.log('RESORT: windy na przyciski: {}'.format(len(out)))
+    return len(out)
+
+
 def windy():
     """Sekwencja LS_Windy: kabiny i drzwi przystanków jeżdżą liniowo według rozkładu z scene.json 'movers', w pętli."""
     movers = SCENE.get('movers', [])
@@ -343,6 +374,9 @@ def windy():
     path = ROOT + '/LS_Windy'
     if ealib.does_asset_exist(path):
         ealib.delete_asset(path)
+    if hasattr(unreal, 'WindyResort') and SCENE.get('lifts'):
+        return windy_na_przyciski()
+    unreal.log_warning('RESORT: brak klasy WindyResort (Scripts/kompiluj_kod.py) – windy jeżdżą w kółko według rozkładu')
     seq = tools.create_asset('LS_Windy', ROOT, unreal.LevelSequence, unreal.LevelSequenceFactoryNew())
     seq.set_display_rate(unreal.FrameRate(FPS, 1))
     per = max(m['period'] for m in movers)

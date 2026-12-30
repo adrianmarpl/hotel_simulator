@@ -41,7 +41,9 @@ lobby i restauracje. Docelowo 1:1 z rzeczywistością.
   potem `Scripts/buduj_resort.py` w Unrealu, na koniec `Scripts/zrzuty.py`, `Scripts/test_chodzenia.py`, `Scripts/test_pasazu.py` i `Scripts/test_windy.py`.
   Poziomy: pasaż, lobby i scena 0; laguna, ogrody i aquapark −0,75 m (`LOWH` w eksporcie); restauracja główna −3,4 m (`HL` w `Scripts/dolny.js`).
   Lobby z recepcjami, windami (parter–4. piętro, w dół na −1) i poziom −1 (korytarze do Food Marketu, sklepy): `Scripts/recepcja.js`.
-  Na parterze nie ma pokoi (lobby i bar); windy jeżdżą w Unrealu według sekwencji `/Game/Resort/LS_Windy`.
+  Na parterze nie ma pokoi (lobby i bar). Windy jeżdżą na przyciski (E przy drzwiach i w kabinie, w kabinie też 0–4 i '-'):
+  klasa C++ `AWindyResort` w `Unreal/Source`, kompilowana przez `python Scripts/kompiluj_kod.py <projekt>` przed `buduj_resort.py`
+  (wymaga Visual Studio 2022 17.14 / MSVC 14.44; bez skompilowanej klasy windy jeżdżą w kółko według sekwencji `LS_Windy`).
   Szybki podgląd geometrii bez Unreala: `eksport_do_unreala.py <folder> --podglad`.
 - Zmiany w edytorze rób skryptami Pythona (plugin Python Editor Script Plugin) w `Scripts/`,
   żeby każdy krok dało się powtórzyć. Uruchamianie:

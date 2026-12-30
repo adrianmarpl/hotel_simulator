@@ -307,7 +307,9 @@ Model: `Scripts/recepcja.js` (oba budynki, ten sam układ), windy animowane w Un
 | Poziom −1 | schody z kamienia lawowego i windy z lobby do salonu z marmurowymi kolumnami i szklaną ścianą do ogrodu; korytarz z szarymi ścianami do Food Marketu | poziom -1 115640 |
 | Sklepy | Tabaiba: apteka „FARMA / HEALTH & BEAUTY” i „MINI MARKET / GIFT SHOP” z biało-czerwoną markizą; Maspalomas: salon gier | poziom -1 |
 
-- Rozkład wind: postój 6,5 s na przystanku, jazda 1,25 m/s, druga winda w przeciwfazie; okres 91,8 s.
+- Windy na przyciski: przycisk przywołania obok drzwi na każdym przystanku, słupek z 6 przyciskami (−1 … 4) w kabinie; E na przycisku,
+  w kabinie też klawisze 0–4 i '-'. Jazda do 1,6 m/s, drzwi otwarte 5 s (dłużej, gdy gracz stoi w drzwiach).
+- Food Market (2026-12-30): użytkownik – sala co najmniej 3× większa; teraz ok. 50 × 47 m (do y = −38), trzy rzędy bufetów, siatka słupów (ZASTĘPCZE).
 - **ZASTĘPCZE:** długość sektora lobby, położenie lady, wind, schodów i baru w atrium, plan poziomu −1 (salon, długość korytarza,
   wielkość sklepów), wnętrze salonu gier (brak zdjęć), bar (brak zdjęć). Pytania P19–P21.
 

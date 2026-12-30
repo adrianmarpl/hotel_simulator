@@ -51,7 +51,8 @@ function recViews() { const K = LBK(), V = {}, az = (dx, dy) => +(Math.atan2(dx,
     { const p = q(14, 0); v(`rec_${B}_galerie`, 14, -10.5, 1.7, p[2], p[3], 22, 85); }        // jak 115129: na galerie z donicami
     { const p = q(K.UE, 0); v(`rec_${B}_fasada`, K.UE, og - 26, 1.6, p[2], p[3], 14, 80); }   // jak budynek 115338 / 115651
     { const d = t(4); v(`sala_${B}_salon`, 2.2, -5.5, 1.7, d[0], d[1], 2, 85); }              // jak poziom -1 115640
-    { const sF = fmS(I), s = L.sG - L.k * 26, p = at(I.cl, s, 0); if (Math.abs(sF - L.sG) > 28) V[`sala_${B}_korytarz`] = [+p[0].toFixed(2), +p[1].toFixed(2), 1.7, az(L.k * p[3], -L.k * p[2]), 0, 80]; } }
+    { const sF = fmS(I), s = L.sG - L.k * 2.5, p = at(I.cl, s, 0); if (Math.abs(sF - L.sG) > 10) V[`sala_${B}_korytarz`] = [+p[0].toFixed(2), +p[1].toFixed(2), 1.7, az(-L.k * p[3], L.k * p[2]), 0, 80]; } }
+  V.sala_fm_glab = [0, -76, 1.7, 0, -3, 85]; V.sala_fm_tyl = [-22, -41, 1.7, 145, -4, 85];   // powiększony Food Market (do HY)
   V.rec_z_gory = [0, -25, 115, 0, -72, 70]; V.rec_lot_SW = [-75, -175, 70, 28, -26, 70];       // jak budynek 115726 i 115354
   return V; }
 
@@ -88,7 +89,7 @@ M.skyLit = std({ color: 0xffffff, side: THREE.DoubleSide, emissive: 0xfff6e8, em
   const [c, g] = cnv(256, 448); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, 448); g.lineTo(0, 128); g.arc(128, 128, 128, Math.PI, 0); g.lineTo(256, 448); g.closePath(); g.fill();
   M.archGlow = std({ map: cTex(c), alphaTest: .5, color: 0xfff3dd, emissive: 0xffe2b0, emissiveIntensity: 1.4 }); }
 
-const MOVERS = [], REC = { arm: [], ctab: [], side: [], peacock: [], cream: [], screen: [], clu: [[], [], []], desk: [], stool: [], globe: [], pots: [], palms: [], plants: [], arcade: [], pool: [], hockey: [], rack: [] };
+const MOVERS = [], LIFTS = [], REC = { arm: [], ctab: [], side: [], peacock: [], cream: [], screen: [], clu: [[], [], []], desk: [], stool: [], globe: [], pots: [], palms: [], plants: [], arcade: [], pool: [], hockey: [], rack: [] };
 // ruchomy element (kabina, skrzydło drzwi): siatka wokół punktu obrotu, w Unrealu osobny aktor animowany sekwencją LS_Windy
 const mover = (id, parts, pivot, keys, info = {}) => { const byMat = new Map();
   for (const { g, m } of parts) { if (!byMat.has(m)) byMat.set(m, []); byMat.get(m).push(g.index ? g.toNonIndexed() : g); }
@@ -214,13 +215,21 @@ const mover = (id, parts, pivot, keys, info = {}) => { const byMat = new Map();
       const { st, P: per } = PLANS[li], z0 = LV[st[0].lv], id = `${B}_${'AB'[li]}`, info = { period: per, fwd, base: [p[0], p[1]] };
       const cab = [cyl(.84, .84, .06, -.03, M.steelHood, 32), cyl(.9, .7, .5, -.31, M.steelHood, 32), cyl(.85, .85, 1.95, 1.275, M.glass, 32, true, .7, Math.PI * 2 - 1.4),
         cyl(.86, .86, .3, .15, M.steelHood, 32, true, .7, Math.PI * 2 - 1.4), cyl(.88, .88, .45, 2.475, M.steelHood, 32), cyl(.5, .5, .02, 2.24, M.lamp, 24), cyl(.6, .9, .4, 2.9, M.steelHood, 32)];
+      const BX = .588, BZ = .349, cabButtons = LV.map((_, i) => { const zb = .95 + i * .1, g = new THREE.SphereGeometry(.028, 12, 8); g.translate(BX, zb, BZ); cab.push({ g, m: M.lamp });
+        return [+(lat[0] * BX + fwd[0] * BZ).toFixed(4), +(lat[1] * BX + fwd[1] * BZ).toFixed(4), zb]; });
+      cab.push({ g: uvBox(.1, 1.6, .1, .64, .8, .38), m: M.steelHood });          // słupek z przyciskami pięter przy wejściu do kabiny
       for (const c of cab) c.g.rotateY(rot);
+      // przyciski przywołania obok drzwi na każdym przystanku
+      const callButtons = LV.map(z => { W(box(.14, .22, .03, .86, z + 1.1, H + .03), M.steelHood); const g = new THREE.SphereGeometry(.03, 12, 8); g.translate(.86, z + 1.1, H + .06); W(g, M.lamp);
+        return [+(p[0] + lat[0] * .86 + fwd[0] * (H + .07)).toFixed(4), +(p[1] + lat[1] * .86 + fwd[1] * (H + .07)).toFixed(4), +(z + 1.1).toFixed(4)]; });
+      const doors = [];
+      LIFTS.push({ id, cab: id + '_kabina', levels: LV, names: ['-1', '0', '1', '2', '3', '4'], axis: [p[0], p[1]], fwd, cabButtons, callButtons, doors });
       mover(id + '_kabina', cab, [p[0], p[1], z0], [...st.flatMap(s => [[s.t0, 0, 0, LV[s.lv] - z0], [s.t1, 0, 0, LV[s.lv] - z0]]), [per, 0, 0, 0]], info);
       LV.forEach((z, lv) => { for (const sg of [-1, 1]) { const leaf = [{ g: uvBox(.6, 2.25, .02, 0, 1.125, 0), m: M.glass }, { g: uvBox(.6, .05, .04, 0, 2.225, 0), m: M.steelHood }, { g: uvBox(.6, .05, .04, 0, .025, 0), m: M.steelHood },
           { g: uvBox(.04, 2.25, .04, -.28, 1.125, 0), m: M.steelHood }, { g: uvBox(.04, 2.25, .04, .28, 1.125, 0), m: M.steelHood }]; for (const c of leaf) c.g.rotateY(rot);
         const dx = lat[0] * sg * .56, dy = lat[1] * sg * .56, keys = [[0, 0, 0, 0]];
         for (const s of st) if (s.lv === lv) keys.push([s.t0 + .4, 0, 0, 0], [s.t0 + 1.4, dx, dy, 0], [s.t1 - 1.6, dx, dy, 0], [s.t1 - .6, 0, 0, 0]);
-        keys.push([per, 0, 0, 0]); mover(`${id}_drzwi${lv}${sg < 0 ? 'L' : 'P'}`, leaf, [p[0] + lat[0] * sg * .3 + fwd[0] * (H + .05), p[1] + lat[1] * sg * .3 + fwd[1] * (H + .05), z], keys.filter((k, i, a) => !i || k[0] > a[i - 1][0] + .01), info); } }); });
+        keys.push([per, 0, 0, 0]); doors.push({ id: `${id}_drzwi${lv}${sg < 0 ? 'L' : 'P'}`, lv, open: [dx, dy] }); mover(`${id}_drzwi${lv}${sg < 0 ? 'L' : 'P'}`, leaf, [p[0] + lat[0] * sg * .3 + fwd[0] * (H + .05), p[1] + lat[1] * sg * .3 + fwd[1] * (H + .05), z], keys.filter((k, i, a) => !i || k[0] > a[i - 1][0] + .01), info); } }); });
 
     // ================= POZIOM −1: salon pod lobby =================
     flat(M.marble, 0, U, -hc, hc, zf); flat(M.ceil, 0, U, -hc, hc, ZC, wells);

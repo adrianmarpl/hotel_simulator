@@ -3,7 +3,7 @@
 // Źródła: Reference/nowe/zejscie_poziomdolny_restauracjaglowna (widok na zachód ze schodów na wschodnim końcu dziedzińca),
 // Maspalomas-Princess-General-view-23 (kładka nad dziedzińcem), użytkownik 2026-12-29 (schody z kładki do laguny).
 // LOWH i HL oszacowane z perspektywy zdjęcia. ZASTĘPCZE: granica poziomów na y = LOWY, schody do ogrodów i boczne, wnętrze pod budynkiem.
-const YT = -85.2, YB = -91, HW = 1.8, HX0 = -25.1, HX1 = at(INT.find(I => !I.isMP).cl, INT.find(I => !I.isMP).cl.len, INT.find(I => !I.isMP).cl.hc)[0], HY = -70, HL = 3.4, XE = 31;   // krawędź tarasu, koniec kładki, tył sali, głębokość dziedzińca, górna krawędź schodów
+const YT = -85.2, YB = -91, HW = 1.8, HX0 = -25.1, HX1 = at(INT.find(I => !I.isMP).cl, INT.find(I => !I.isMP).cl.len, INT.find(I => !I.isMP).cl.hc)[0], HY = -38, HL = 3.4, XE = 31;   // krawędź tarasu, koniec kładki, tył sali (Food Market ok. 3× większy niż pierwszy model – użytkownik 2026-12-30), głębokość dziedzińca, górna krawędź schodów
 M.hallWood = pbr('weathered_planks', 1.8, { color: 0xc4a284 });
 M.rockDS = pbr('rock_wall_08', 1.8, { side: THREE.DoubleSide }); M.pebble = std({ color: 0xe9e7e1, roughness: 0.95 });
 M.stone = std({ color: 0x8d8f90, roughness: 0.7 });
@@ -67,7 +67,7 @@ lbox(M.plaster, HX0, HX1, YT - .02, YT + .3, -.62, -.004);
   for (let x = HX0 + 1.9; x < 20.5; x += 4.6) { seat(x, -89.5); seat(x + 1.5, -89.5); }                          // długie, zestawione stoły przy murze
   for (let x = HX0 + 2.4; x < 23; x += 3.5) if (Math.abs(x) > 4.4) UM.push({ x, y: -86.35, z: -HL + .02, s: 1, rot: Math.PI / 4 });
   LISTS.kids = [-90.2, -89.4, -88.6].map(y => ({ x: 23.6, y, z: -HL + .02, rot: rotTo(-1, 0), s: 1 }));
-  for (const x of [-20, -12, -4, 4, 12, 20]) for (const y of [-74, -81]) PASL.push({ x, y, z: -.9, cd: 14, color: [1, .8, .58] });
+  for (const x of [-20, -12, -4, 4, 12, 20]) for (let y = -81; y > HY + 2; y -= 7) PASL.push({ x, y, z: -.9, cd: 14, color: [1, .8, .58] });
   LISTS.hall = { T, C, UM, SC };
 }
 WALKWAYS.push(rect(HX0 - .8, XE + 2.6, YB - 1.4, HY), rect(-3, 3, -100.6, -90));

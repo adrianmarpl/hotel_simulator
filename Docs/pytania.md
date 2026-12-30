@@ -47,6 +47,7 @@ Status: [ ] otwarte, [x] odpowiedziane (odpowiedź dopisana pod pytaniem).
 - [ ] **P18.** Food Market (poziom −1): jaki jest układ sali? Gdzie stoją bufety, regały i kanapy, gdzie są wejścia ze szklanej ściany?
   Czy sala ciągnie się pod oboma budynkami? Na razie układ zastępczy (Scripts/foodmarket.js), wygląd elementów ze zdjęć.
   Częściowa odpowiedź (2026-12-30): sala ciągnie się korytarzami do schodów i wind pod obiema recepcjami (P20).
+  Użytkownik (2026-12-30): sala jest co najmniej 3× większa niż w pierwszym modelu – powiększona w głąb pod budynki; układ w głębi nadal zastępczy.
 - [ ] **P17.** Wnętrze Kokoro i sala Il Peccato: proszę o zdjęcia ze środka. Gdzie dokładnie są drzwi?
 
 ## Lobby, windy i poziom −1 (2026-12-30)
