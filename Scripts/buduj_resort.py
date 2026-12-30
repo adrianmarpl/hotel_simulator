@@ -21,6 +21,8 @@ ealib = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 MP = unreal.MaterialProperty
 problems = []
+MOVER_ACTORS = {}      # id ruchomej części windy -> aktorzy (po jednym na materiał)
+FPS = 30
 
 with open(os.path.join(SRC, 'scene.json'), encoding='utf-8') as f:
     SCENE = json.load(f)
@@ -281,6 +283,18 @@ def place(meshes):
         if mesh is None:
             problems.append('brak siatki ' + part['name'])
             continue
+        if part.get('mover'):        # kabina albo skrzydło drzwi windy: ruchomy aktor w punkcie obrotu, animuje go LS_Windy
+            x, y, z = part['instances'][0][:3]
+            act = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x * 100, y * 100, z * 100))
+            act.set_actor_label('RS_LIFT_{}_{}'.format(part['mover'], part['mat']))
+            act.set_folder_path('Resort/Windy')
+            comp = act.static_mesh_component
+            comp.set_mobility(unreal.ComponentMobility.MOVABLE)
+            comp.set_static_mesh(mesh)
+            setup_component(comp, part)
+            MOVER_ACTORS.setdefault(part['mover'], []).append(act)
+            count += 1
+            continue
         act = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0))
         act.set_actor_label('RS_{:03d}_{}'.format(i, part['mat']))
         act.set_folder_path('Resort/' + part['mat'])
@@ -306,6 +320,75 @@ def place(meshes):
             problems.append('{}: instancji {} zamiast {}'.format(part['name'], comp.get_instance_count(), len(xf)))
         count += len(xf)
     return count
+
+
+def channels_of(section):
+    for get in (lambda s: s.get_all_channels(),
+                lambda s: unreal.MovieSceneSectionExtensions.get_all_channels(s),
+                lambda s: s.get_channels_by_type(unreal.MovieSceneScriptingDoubleChannel)):
+        try:
+            ch = list(get(section))
+            if len(ch) >= 9:
+                return ch
+        except Exception:
+            pass
+    return []
+
+
+def windy():
+    """Sekwencja LS_Windy: kabiny i drzwi przystanków jeżdżą liniowo według rozkładu z scene.json 'movers', w pętli."""
+    movers = SCENE.get('movers', [])
+    if not movers:
+        return 0
+    path = ROOT + '/LS_Windy'
+    if ealib.does_asset_exist(path):
+        ealib.delete_asset(path)
+    seq = tools.create_asset('LS_Windy', ROOT, unreal.LevelSequence, unreal.LevelSequenceFactoryNew())
+    seq.set_display_rate(unreal.FrameRate(FPS, 1))
+    per = max(m['period'] for m in movers)
+    if any(abs(m['period'] - per) > 0.01 for m in movers):
+        problems.append('windy: różne okresy rozkładu, sekwencja ma {} s'.format(per))
+    end = int(round(per * FPS))
+    seq.set_playback_start(0)
+    seq.set_playback_end(end)
+    lin = unreal.MovieSceneKeyInterpolation.LINEAR
+    n = 0
+    for m in movers:
+        acts = MOVER_ACTORS.get(m['id'], [])
+        if not acts:
+            problems.append('windy: brak aktorów dla ' + m['id'])
+            continue
+        for act in acts:
+            base = act.get_actor_location()
+            binding = seq.add_possessable(act)
+            track = binding.add_track(unreal.MovieScene3DTransformTrack)
+            sec = track.add_section()
+            sec.set_range(0, end)
+            ch = channels_of(sec)
+            if not ch:
+                problems.append('windy: brak kanałów transformacji ' + m['id'])
+                continue
+            for c, v in zip(ch[:9], (base.x, base.y, base.z, 0, 0, 0, 1, 1, 1)):
+                c.set_default(v)
+            for t, dx, dy, dz in m['keys']:
+                f = unreal.FrameNumber(int(round(t * FPS)))
+                for c, v in zip(ch[:3], (base.x + dx * 100, base.y - dy * 100, base.z + dz * 100)):
+                    c.add_key(f, v, 0.0, unreal.MovieSceneTimeUnit.DISPLAY_RATE, lin)
+            n += 1
+    ealib.save_loaded_asset(seq)
+    actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    la = actors.spawn_actor_from_class(unreal.LevelSequenceActor, unreal.Vector(0, 0, 0))
+    la.set_actor_label('RS_ENV_Windy')
+    la.set_folder_path('Otoczenie')
+    la.set_sequence(seq)
+    ps = la.get_editor_property('playback_settings')
+    ps.set_editor_property('auto_play', True)
+    lc = ps.get_editor_property('loop_count')
+    lc.set_editor_property('value', -1)
+    ps.set_editor_property('loop_count', lc)
+    la.set_editor_property('playback_settings', ps)
+    unreal.log('RESORT: windy: {} ruchomych aktorów, okres {} s'.format(n, per))
+    return n
 
 
 def environment():
@@ -364,6 +447,7 @@ def main():
             actors.destroy_actor(a)
     count = place(meshes)
     environment()
+    windy()
     # siatki z poprzednich eksportów, których scena już nie używa
     used = {p['name'] for p in SCENE['meshes']}
     stale = [m.get_path_name() for n, m in meshes.items() if n not in used]

@@ -13,42 +13,44 @@ function bays(cl, side) { const out = []; for (const dir of [1, -1]) { let s = c
       if (acc >= BAY) { out.push({ s0: Math.min(s0, s), s1: Math.max(s0, s) }); s0 = s; acc = 0; } } } return out; }
 for (const I of INT) { const { cl, ents, rooms, cores, cums, gaps, isMP } = I, plaster = [], milk = [], rail = [], L = cl.len, hw = cl.hc + 1.5;
   for (let f = 0; f < 5; f++) plaster.push(wallGaps(cores[f], cums[f], f ? FLOORS[f - 1] : 0, f < 4 ? FLOORS[f] : ROOF, gaps[f]));
-  for (let f = 1; f < 5; f++) { const O = foot(cl, T_END[f], cl.hc + BALC[f]), y = FLOORS[f - 1], yf = FLOOR_Y[f], R0 = offsetRing(O, -.06), R1 = offsetRing(O, -.11);
-    plaster.push(flatGeo(O, y), flatGeo(O, yf), wallGeo(O, y, yf));
-    rail.push(wallGeo(R0, yf + 1.08, yf + 1.13), wallGeo(R1, yf + 1.08, yf + 1.13, true), ringStrip(R0, -.05, yf + 1.13));
-    if (f > 1) milk.push(wallGeo(offsetRing(O, -.085), yf + .1, yf + .95));
-    for (const p of sampleRing(R0, 1.8, .9)) SH.post.push({ x: p.x, y: p.y, z: yf, rot: rotTo(p.nx, p.ny), s: 1 }); }
+  // stropy i balkony; w lobby (Scripts/recepcja.js) wycięta pustka atrium, na jej krawędzi zamiast balustrady stoją donice
+  for (let f = 1; f < 5; f++) { const y = FLOORS[f - 1], yf = FLOOR_Y[f];
+    for (const rs of cutLobby(I, foot(cl, T_END[f], cl.hc + BALC[f]))) { plaster.push(flatGeo(rs[0], y, rs.slice(1)), flatGeo(rs[0], yf, rs.slice(1)));
+      for (const r of rs) for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], L = dist2(a, b); if (L < .01) continue;
+        plaster.push(segWall(a, b, y, yf)); if (lobbyEdge(I, a, b)) continue;
+        rail.push(segBox(a, b, .035, .135, yf + 1.08, yf + 1.13)); if (f > 1) milk.push(segBox(a, b, .08, .09, yf + .1, yf + .95));
+        const nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L, n = Math.max(1, Math.round(L / 1.8));
+        for (let k = 0; k < n; k++) { const t = (k + .5) / n; SH.post.push({ x: a[0] + (b[0] - a[0]) * t + nx * .06, y: a[1] + (b[1] - a[1]) * t + ny * .06, z: yf, rot: rotTo(-nx, -ny), s: 1 }); } } } }
   // strop najwyższego piętra, gzyms i attyki tarasów na końcach
-  const E4 = foot(cl, W_END[4], hw); plaster.push(flatGeo(E4, ROOF), wallGeo(E4, ROOF, ROOF + .9));
+  for (const rs of cutLobby(I, foot(cl, W_END[4], hw), 'roof')) { plaster.push(flatGeo(rs[0], ROOF, rs.slice(1))); for (const r of rs) plaster.push(wallGeo(r, ROOF, ROOF + .9)); }
   for (const [a, b] of [[T_END[4], W_END[4]], [L - W_END[4], L - T_END[4]]]) { const m = (a + b) / 2, out = m < L / 2 ? a + .1 : b - .1;
     add(flatGeo(ccw(quadZ(cl, a + .1, b - .1, 1, -hw + .1, hw - .1)), FLOOR_Y[4] + .02), M.terracotta);
     for (const o of [-hw + .12, hw - .12]) plaster.push(boxSO(cl, m, o - .12, o + .12, b - a, FLOOR_Y[4], FLOOR_Y[4] + 1.15));
     plaster.push(boxSO(cl, out, -hw, hw, .24, FLOOR_Y[4], FLOOR_Y[4] + 1.15)); }
-  // dach: dachówka z kalenicą w osi, biały płaski fragment na zewnętrznej połowie łuku, poprzeczne ściany
-  const rc = (cl.cum[49] - cl.cum[1]) / Math.PI, [wa, wb] = isMP ? [cl.apexS - .70 * rc, cl.apexS + .33 * rc] : [cl.apexS - .35 * rc, cl.apexS + .70 * rc];
-  const zE = ROOF + .9, zR = ROOF + 2.5, zW = ROOF + 2.6, tiles = new Strip(), white = new Strip(), up = new THREE.Vector3(0, 1, 0);
+  // dach: dachówka z kalenicą w osi; nad lobby od strony ulicy płaski biały dach atrium (Scripts/recepcja.js), poprzeczne ściany
+  const { s0: wa, s1: wb } = lobbySpan(I);
+  const zE = ROOF + .9, zR = ROOF + 2.5, tiles = new Strip();
   const cut = [W_END[4], wa, wb, L - W_END[4], ...cl.cum.filter(s => s > W_END[4] && s < L - W_END[4])].sort((a, b) => a - b);
   for (let k = 0; k < cut.length - 1; k++) { const a = cut[k], b = cut[k + 1]; if (b - a < 1e-3) continue; const inW = (a + b) / 2 > wa && (a + b) / 2 < wb;
     for (const sd of [1, -1]) { const P = [at(cl, a, sd * hw), at(cl, b, sd * hw), at(cl, b, 0), at(cl, a, 0)];
-      if (sd < 0 && inW) { const n = p => new THREE.Vector3(-p[2], 0, p[3]); white.quad(P.map(p => V(p, zW)), [up, up, up, up], P.map(p => [p[0], p[1]]));
-        white.quad([V(P[0], zE), V(P[1], zE), V(P[1], zW), V(P[0], zW)], [n(P[0]), n(P[1]), n(P[1]), n(P[0])], [[a, 0], [b, 0], [b, 1.7], [a, 1.7]]); continue; }
+      if (sd < 0 && inW) continue;
       const n = p => new THREE.Vector3(sd * p[2] * .145, 1, -sd * p[3] * .145).normalize();
       tiles.quad([V(P[0], zE), V(P[1], zE), V(P[2], zR), V(P[3], zR)], P.map(n), [[a, 0], [b, 0], [b, hw], [a, hw]]); } }
-  plaster.push(white.build()); add(tiles.build(), M.roof, { cast: true });
+  add(tiles.build(), M.roof, { cast: true });
   for (const s of [W_END[4] + 1.1, L - W_END[4] - 1.1, isMP ? L - 73 : 73]) plaster.push(boxSO(cl, s, -hw + .4, hw - .4, 2.2, ROOF, ROOF + 3.1));
-  for (const s of [wa, wb]) plaster.push(boxSO(cl, s, -hw - .3, 1.2, 3.2, ROOF - .02, ROOF + 3.5));
+  for (const [s, d] of [[wa, -1], [wb, 1]]) plaster.push(boxSO(cl, s + d * 1.6, -hw - .3, 1.2, 3.2, ROOF - .02, ROOF + 3.5));   // wieżyczki przy końcach lobby (g07)
   for (let s = W_END[4] + 6; s < L - W_END[4] - 4; s += 7.2) for (const o of [5, -5]) { if (o < 0 && s > wa - 2.5 && s < wb + 2.5) continue;
     const p = at(cl, s, o); SH.chim.push({ x: p[0], y: p[1], z: zE + (zR - zE) * (1 - 5 / hw) - .2, rot: rotTo(p[2], p[3]), s: 1 }); }
   // przęsła: okna, ścianki z filarami, donice na 1. piętrze
   for (const side of [1, -1]) { const B = bays(cl, side);
-    const near = (f, s, m) => (f === 0 && side === -1 && I.pas.has(s)) || (f === 0 && ents.some(e => e.side === side && Math.abs(s - e.s) < HALL + m)) || rooms.some(r => r.side === side && s > r.s0 - m && s < r.s1 + m);
+    const near = (f, s, m) => (f === 0 && side === -1 && I.pas.has(s)) || (side === -1 && inLobbyS(I, s, m)) || (f === 0 && ents.some(e => e.side === side && Math.abs(s - e.s) < HALL + m)) || rooms.some(r => r.side === side && s > r.s0 - m && s < r.s1 + m);
     const planter = (a, b) => { const w = cl.hc + BALC[1] - .1, p = at(cl, a, side * w), q = at(cl, b, side * w), len = dist2(p, q) - .16, m = at(cl, (a + b) / 2, side * w), rot = rotTo(side * m[2], side * m[3]); if (len < .5) return;
       SH.planter.push({ x: m[0], y: m[1], z: FLOOR_Y[1], rot, s: 1, sx: len }); plants(at(cl, a, side * (w - .15)), at(cl, b, side * (w - .15)), FLOOR_Y[1]); };
     for (let f = 0; f < 5; f++) { const ok = B.filter(b => b.s0 > W_END[f] + .15 && b.s1 < L - W_END[f] - .15), marks = new Set();
       for (const b of ok) { const sm = (b.s0 + b.s1) / 2, p = at(cl, sm, side * cl.hc), rot = rotTo(side * p[2], side * p[3]);
         if (!near(f, sm, 1.0)) (rnd() < .45 ? WINS_LIT : WINS).push({ x: p[0], y: p[1], z: FLOOR_Y[f], rot, s: 1, sx: 1.2 });
-        if (f === 1) planter(b.s0, b.s1);
-        for (const s of [b.s0, b.s1]) { const k = s.toFixed(2); if (marks.has(k) || (f === 0 && near(0, s, .7))) continue; marks.add(k);
+        if (f === 1 && !(side === -1 && inLobbyS(I, sm, 1))) planter(b.s0, b.s1);
+        for (const s of [b.s0, b.s1]) { const k = s.toFixed(2); if (marks.has(k) || (f === 0 && near(0, s, .7)) || (side === -1 && inLobbyS(I, s, .3))) continue; marks.add(k);
           const q = at(cl, s, side * cl.hc); SH.fin[f].push({ x: q[0], y: q[1], z: FLOOR_Y[f], rot: rotTo(side * q[2], side * q[3]), s: 1 });
           if (f && rnd() < .45) { const u = at(cl, s, side * (cl.hc + BALC[f] - .45)); SH.bush.push({ x: u[0], y: u[1], z: FLOOR_Y[f] + 1.2, s: R(.22, .34) }); } } }
       if (f === 1) { const lo = Math.min(...ok.map(b => b.s0)), hi = Math.max(...ok.map(b => b.s1));

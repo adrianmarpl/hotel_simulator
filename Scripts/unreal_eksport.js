@@ -25,6 +25,8 @@ async function exportAll() {
     cache.set(key, parts); return parts; };
   const E = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), eu = new THREE.Euler();
   scene.traverse(o => { if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
+    if (o.userData.mover) { for (const part of split(o.geometry, mats))       // winda: osobny aktor w punkcie obrotu, ruch z scene.json 'movers'
+        out.meshes.push({ ...part, shadow: o.castShadow, instances: [[o.position.x, o.position.z, o.position.y, 0, 1, 1, 1].map(v => +v.toFixed(4))], mover: o.userData.mover }); return; }
     const inst = []; if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, E); E.decompose(p, q, s);
         let flip = 1; if (E.determinant() < 0) flip = -1;
         eu.setFromRotationMatrix(E, 'YXZ'); const c = E.elements, yaw = Math.atan2(c[8], c[10]);   // obrót tylko wokół pionu
@@ -54,5 +56,6 @@ async function exportAll() {
     g.putImageData(id, 0, 0); await post('T_caustics.png', await canvasBlob(c)); }
   const glb = await new GLTFExporter().parseAsync(root, { binary: true }); await post('resort.glb', new Blob([glb]));
   out.lights = PASL; out.routes = PAST; out.water = WATERS.map(w => ({ name: w.name, kind: w.kind }));
+  out.movers = MOVERS; out.views = recViews();
   await post('scene.json', JSON.stringify(out)); await post('KONIEC', 'ok'); }
 exportAll().catch(e => post('BLAD', String(e.stack || e)));

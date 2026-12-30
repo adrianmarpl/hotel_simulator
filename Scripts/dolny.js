@@ -17,13 +17,14 @@ const railing = (a, b, z = 0) => { const L = dist2(a, b); if (L < .15) return; c
 
 // --- górny poziom: północ działki, rzut budynków, pasaż z tarasami; bez ogrodów w podkowach ---
 { const north = polygonClipping.difference([cl0(rect(TEREN.x0, TEREN.x1, LOWY, TEREN.y1))], ...INT.map(I => [cl0(I.cl.pts.map(p => [p[0], p[1]]))]));
-  HIGH.push(...polygonClipping.union(north, ...INT.map(I => [cl0(I.cores[0])]), [cl0(rect(-6.6, 6.6, YT, LOWY + 1))], [cl0(rect(HX0, HX1, YT, -77))])); }
+  HIGH.push(...polygonClipping.difference(polygonClipping.union(north, ...INT.map(I => [cl0(I.cores[0])]), [cl0(rect(-6.6, 6.6, YT, LOWY + 1))], [cl0(rect(HX0, HX1, YT, -77))]),
+    ...lobbyWells().map(cl0))); }   // otwory na schody i windy z lobby na poziom −1 (Scripts/recepcja.js)
 for (const poly of HIGH) { const rs = poly.map(openRing); lp(M.terracotta, flatGeo(rs[0], 0, rs.slice(1)));
   for (const r of rs) for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; if (dist2(a, b) < .01) continue;
     if (a[1] < YT + .05 && b[1] < YT + .05) continue;                                                  // otwarty front dolnej sali
     if ([a, b].every(p => p[0] < TEREN.x0 + .05) || [a, b].every(p => p[0] > TEREN.x1 - .05) || [a, b].every(p => p[1] > TEREN.y1 - .05)) continue;
     lp(M.plasterDS, wallAB(a, b, -LOWH, 0)); } }
-lp(M.terracotta, flatGeo(OUTER, -LOWH, [...WATERS.map(w => w.ring), rect(HX0, XE, YB, YT)]));
+lp(M.terracotta, flatGeo(OUTER, -LOWH, [...WATERS.map(w => w.ring), rect(HX0, XE, YB, YT), ...lobbyWells()]));
 // otoczenie działki: na północy wysoko, dalej łagodny stok
 { const big = 1500, cut = (y0, y1) => polygonClipping.difference([cl0(rect(-big, big, y0, y1))], [cl0(OUTER)]), up = new THREE.Vector3(0, 1, 0);
   for (const [y0, y1, z] of [[LOWY, big, 0], [-big, LOWS, -LOWH]]) for (const poly of cut(y0, y1)) { const rs = poly.map(openRing); lp(M.grassOut, flatGeo(rs[0], z, rs.slice(1))); }
@@ -46,7 +47,9 @@ for (const [x, y1] of [[HX0 + .06, -81], [HX1 - .06, -81.7]]) railing([x, YT], [
 stairs('do laguny', [0, YB], [0, -1], 2 * HW, LOWH);
 
 // --- restauracja główna (Food Market, wnętrze w Scripts/foodmarket.js): dziedziniec 5,8 m i sala pod budynkami, otwarta od południa ---
-lp(M.hallWood, flatGeo(rect(HX0, XE, YB, HY), -HL + .02)); lp(M.ceil, flatGeo(rect(HX0, HX1, YT, HY), -.32)); for (const [a, b] of [[[HX0, HY], [HX1, HY]], [[HX0, YT], [HX0, HY]], [[HX1, YT], [HX1, HY]]]) lp(M.wallIn, wallAB(a, b, -HL, 0));
+lp(M.hallWood, flatGeo(rect(HX0, XE, YB, HY), -HL + .02)); lp(M.ceil, flatGeo(rect(HX0, HX1, YT, HY), -.32)); for (const [a, b] of [[[HX0, YT], [HX0, HY]], [[HX1, YT], [HX1, HY]]]) lp(M.wallIn, wallAB(a, b, -HL, 0));
+{ const D = fmDoors().sort((p, q) => p[0] - q[0]), xs = [HX0, ...D.flat(), HX1];   // tylna ściana z przejściami do korytarzy pod skrzydłami (Scripts/recepcja.js)
+  for (let i = 0; i < xs.length; i += 2) lp(M.wallIn, wallAB([xs[i], HY], [xs[i + 1], HY], -HL, 0)); for (const [x0, x1] of D) lp(M.wallIn, wallAB([x0, HY], [x1, HY], -.32, 0)); }
 // mur oporowy z kamienia od strony basenu, biała czapka i pas żwiru, szklana balustrada (zdj. zejście)
 for (const [a, b] of [[[HX0, YB], [XE, YB]], [[HX0, YB], [HX0, YT]], [[HX1, YT], [XE, YT]]]) lp(a[1] === YB && b[1] === YB ? M.stackStone : M.rockDS, wallAB(a, b, -HL, -LOWH + .01));
 for (const [x0, x1] of [[HX0, -HW - .12], [HW + .12, XE]]) { lbox(M.white, x0, x1, YB - .12, YB + .1, -LOWH, -LOWH + .2); lbox(M.white, x0, x1, YB - .7, YB - .62, -LOWH, -LOWH + .2); lbox(M.pebble, x0, x1, YB - .62, YB - .12, -LOWH, -LOWH + .16); railing([x0, YB - .66], [x1, YB - .66], -LOWH + .18); }

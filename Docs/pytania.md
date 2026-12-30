@@ -46,4 +46,12 @@ Status: [ ] otwarte, [x] odpowiedziane (odpowiedź dopisana pod pytaniem).
   Nadal otwarte: liczba stopni w obu miejscach, czy na zachodnim końcu dziedzińca też są schody.
 - [ ] **P18.** Food Market (poziom −1): jaki jest układ sali? Gdzie stoją bufety, regały i kanapy, gdzie są wejścia ze szklanej ściany?
   Czy sala ciągnie się pod oboma budynkami? Na razie układ zastępczy (Scripts/foodmarket.js), wygląd elementów ze zdjęć.
+  Częściowa odpowiedź (2026-12-30): sala ciągnie się korytarzami do schodów i wind pod obiema recepcjami (P20).
 - [ ] **P17.** Wnętrze Kokoro i sala Il Peccato: proszę o zdjęcia ze środka. Gdzie dokładnie są drzwi?
+
+## Lobby, windy i poziom −1 (2026-12-30)
+- [ ] **P19.** Lobby: jak daleko wzdłuż łuku sięga atrium? Gdzie dokładnie stoją lada recepcji, windy, schody na poziom −1 i bar?
+  Na razie: lada i windy przy granitowej ścianie na końcu atrium, bar po stronie ogrodu, schody między słupami (ZASTĘPCZE).
+- [ ] **P20.** Poziom −1: jak długie są korytarze od salonu pod recepcją do Food Marketu i jak duże są sklepy (apteka, mini market,
+  salon gier)? Czy salon pod recepcją ma szklaną ścianę do ogrodu wewnątrz podkowy?
+- [ ] **P21.** Salon gier (Maspalomas) i bary na parterze: proszę o zdjęcia. Teraz wyposażenie zastępcze (automaty, bilard, cymbergaj).

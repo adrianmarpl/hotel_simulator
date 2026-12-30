@@ -288,6 +288,29 @@ z sieci i Google Maps – tylko jako wzór, nie jako tekstury).
 - **ZASTĘPCZE:** układ stref (strefa przy szybie, linia regałów między słupami, bufety i kanapy w głębi), liczba stolików, położenie
   bufetów, wejścia w szklanej ścianie (na osi kładki i przy schodach). Nie odwzorowano napisu „Food Market” na szybie.
 
+
+### Strefa 4 – lobby z recepcjami, windy i poziom −1 (2026-12-30)
+
+Model: `Scripts/recepcja.js` (oba budynki, ten sam układ), windy animowane w Unrealu sekwencją `/Game/Resort/LS_Windy`
+(`Scripts/buduj_resort.py`, krok `windy()`), test jazdy `Scripts/test_windy.py`. Zdjęcia: `Reference/recepcja/`, `Reference/budynek/`,
+`Reference/poziom -1/` (zdjęcia z sieci i Google Maps – tylko jako wzór, nie jako tekstury).
+
+| Element | Ustalenie | Zdjęcia |
+|---|---|---|
+| Położenie | lobby w białym sektorze płaskiego dachu łuku każdego budynku, od strony odstępu między budynkami; od ulicy Tabaiba po lewej, Maspalomas po prawej | budynek g07, 115726, 115354 |
+| Fasada | wygięta przeszklona ściana na całą wysokość z żaluzjami, daszek nad wejściem z nazwą hotelu, kamienny portal | budynek 115338, 115651 |
+| Atrium | na całą wysokość, sufit skośny z drewnianych belek i trzciny, zakrzywione galerie 4 pięter z marmurowymi donicami, betonowe słupy ze wspornikami | recepcja 115129, 115157 |
+| Recepcja | ściana z dębowych listew, 3 kwiatowe łuki, kremowe lady | recepcja_3 |
+| Windy | 2 panoramiczne przy granitowej ścianie: czarne szyby, kabiny-walce ze szkła i chromu; parter → 4. piętro i w dół na poziom −1 | recepcja 115115, 115157 |
+| Meble | okrągła zielona kanapa z palmami, rattanowe lampy (słoma, biel, turkus), fotele „pawie”, drewniane parawany | recepcja |
+| Bar | na parterze w obu budynkach (pokoje dopiero od 1. piętra) | – (opis użytkownika) |
+| Poziom −1 | schody z kamienia lawowego i windy z lobby do salonu z marmurowymi kolumnami i szklaną ścianą do ogrodu; korytarz z szarymi ścianami do Food Marketu | poziom -1 115640 |
+| Sklepy | Tabaiba: apteka „FARMA / HEALTH & BEAUTY” i „MINI MARKET / GIFT SHOP” z biało-czerwoną markizą; Maspalomas: salon gier | poziom -1 |
+
+- Rozkład wind: postój 6,5 s na przystanku, jazda 1,25 m/s, druga winda w przeciwfazie; okres 91,8 s.
+- **ZASTĘPCZE:** długość sektora lobby, położenie lady, wind, schodów i baru w atrium, plan poziomu −1 (salon, długość korytarza,
+  wielkość sklepów), wnętrze salonu gier (brak zdjęć), bar (brak zdjęć). Pytania P19–P21.
+
 ---
 
 ## Roślinność – zestawienie gatunków

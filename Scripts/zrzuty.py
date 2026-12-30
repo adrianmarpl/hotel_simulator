@@ -45,6 +45,14 @@ VIEWS = {
     'azjatycka_wnetrze': (-9.0, -77.0, 1.7, -20, -3, 85, 1400, 850),
     'brzeg_N_start': (0.0, -91.5, 1.6, 180, 0, 80, 1600, 900),
 }
+# widoki lobby i poziomu −1 liczone w eksporcie (recViews w recepcja.js): (x, y, wysokość, azymut, pochylenie, kąt)
+try:
+    import json
+    with open(os.path.join(os.path.abspath(unreal.Paths.project_dir()), 'Import', 'scene.json'), encoding='utf-8') as f:
+        for k, v in json.load(f).get('views', {}).items():
+            VIEWS[k] = tuple(v) + (1400, 850)
+except (OSError, ValueError) as e:
+    unreal.log_warning('ZRZUT: brak widoków z scene.json: {}'.format(e))
 # ZRZUTY=pasaz,wloska – tylko widoki, których nazwa zaczyna się od podanych słów
 if os.environ.get('ZRZUTY'):
     VIEWS = {k: v for k, v in VIEWS.items() if k.startswith(tuple(os.environ['ZRZUTY'].split(',')))}

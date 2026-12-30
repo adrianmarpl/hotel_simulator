@@ -211,8 +211,8 @@ sub("const cg = (sa, sb, side, f, h) => { const p1", "const cg = (sa, sb, side, 
 sub("INT.push({ b, cl,", "INT.push({ cores, cums, b, cl,")
 a = src.index("for (const I of INT) { const b = I.b, core = I.core, slabs = []")
 b = src.index("// --- wnętrza ---", a)
-src = src[:a] + (ROOT / 'Scripts/budynki.js').read_text(encoding='utf-8') + (ROOT / 'Scripts/pasaz.js').read_text(encoding='utf-8') + (ROOT / 'Scripts/dolny.js').read_text(encoding='utf-8').replace('for (const [m, gs] of LG) add(', (ROOT / 'Scripts/foodmarket.js').read_text(encoding='utf-8') + '\nfor (const [m, gs] of LG) add(', 1) + src[b:]
-sub("instanced(MODELS.divider, DIV);", "placeShell(); placePassage(); placeLower(); placeFood();")
+src = src[:a] + (ROOT / 'Scripts/budynki.js').read_text(encoding='utf-8') + (ROOT / 'Scripts/pasaz.js').read_text(encoding='utf-8') + (ROOT / 'Scripts/dolny.js').read_text(encoding='utf-8').replace('for (const [m, gs] of LG) add(', (ROOT / 'Scripts/foodmarket.js').read_text(encoding='utf-8') + (ROOT / 'Scripts/recepcja.js').read_text(encoding='utf-8') + '\nfor (const [m, gs] of LG) add(', 1) + src[b:]
+sub("instanced(MODELS.divider, DIV);", "placeShell(); placePassage(); placeLower(); placeFood(); placeLobby();")
 # pasaż: strefy na parterze (restauracja, sklepy) i otwory w ścianach pod przeszklenia
 sub("const DIV = [], WINS = []", """function pasZones(cl, isMP, sL) { const S = u => isMP ? u : cl.len - u, U = s => isMP ? s : cl.len - s, uL = U(sL);
   const ub = [...new Set(bays(cl, -1).flatMap(b => [U(b.s0), U(b.s1)]).map(u => +u.toFixed(3)))].sort((a, b) => a - b).filter((u, i, r) => !i || u - r[i - 1] > .1);
@@ -232,6 +232,36 @@ sub("G.wall.push(wallCL(cl, side, CORR, y, yc, gaps));", "G.wall.push(wallCL(cl,
 sub("for (let s = 1.2; s < cl.len - 1; s += BAY)", "for (let s = ef + 1.2; s < cl.len - ef - 1; s += BAY)")
 sub("for (const s of [0, cl.len]) G.wall", "for (const s of [ef, cl.len - ef]) G.wall")
 sub("for (let s = 2; s < cl.len - 1; s += 4.5)", "for (let s = ef + 2; s < cl.len - ef - 1; s += 4.5)")
+# --- strefa 4: recepcje w łukach obu budynków (Scripts/recepcja.js); parter bez pokoi; przejazd między budynkami bez szklanego lobby ---
+sub("const ents = [{ s: sL, side: sideL, door, kind: 'lobby' }, { s: cl.apexS, side: 1, kind: 'ogród' }];", "const ents = [{ s: cl.apexS, side: 1, kind: 'ogród' }];")
+sub("rooms.push({ s0: e.s + ds - BAY / 2, s1: e.s + ds + BAY / 2, side });", "if (!(side < 0 && inLobbyS({ cl, isMP }, e.s + ds, 2.5))) rooms.push({ s0: e.s + ds - BAY / 2, s1: e.s + ds + BAY / 2, side });")
+sub("for (let f = 0; f < 5; f++) for (const r of rooms) cg(", "for (let f = 1; f < 5; f++) for (const r of rooms) cg(")
+sub("INT.push({ pas, cores,", """{ const LS = lobbySpan({ cl, isMP }); for (let f = 0; f < 5; f++) { const n0 = gaps[f].length; cg(LS.s0 + .02, LS.s1 - .02, -1, f, 60); for (const g of gaps[f].slice(n0)) g.g0 = -60; } }   // fasada lobby od ulicy: Scripts/recepcja.js
+  INT.push({ pas, cores,""")
+sub("G.fc.push(flatGeo(ccw(corr), y + 0.012)); G.ceil.push(flatGeo(ccw(corr), yc));",
+    "for (const rs of f ? [[corr]] : cutLobby(I, corr, 'all')) { G.fc.push(flatGeo(ccw(rs[0]), y + 0.012, rs.slice(1))); G.ceil.push(flatGeo(ccw(rs[0]), yc, rs.slice(1))); }")
+sub("const gaps = ents.filter(e => e.side === side).map(e => ({ a: e.s - HALL, b: e.s + HALL, g0: y, g1: yc }))",
+    "const gaps = ents.filter(e => e.side === side && !f).map(e => ({ a: e.s - HALL, b: e.s + HALL, g0: y, g1: yc })).concat(!f || side < 0 ? [{ a: lobbySpan(I).s0, b: lobbySpan(I).s1, g0: y - 1, g1: yc + 1 }] : [])")
+sub("// zamknięte drzwi pokoi", "// zamknięte drzwi pokoi (parter bez pokoi)\n        if (!f || (side < 0 && inLobbyS(I, s, .8))) continue;")
+sub("for (let s = ef + 2; s < cl.len - ef - 1; s += 4.5) { const p = at(cl, s);", "for (let s = ef + 2; s < cl.len - ef - 1; s += 4.5) { if (!f && inLobbyS(I, s, .4)) continue; const p = at(cl, s);")
+sub("for (const e of ents) { const out = f === 0 ? cl.halfW + 0.05 : cl.hc - 0.05;", "for (const e of ents) { if (f) continue; const out = f === 0 ? cl.halfW + 0.05 : cl.hc - 0.05;")
+sub("for (const [sx, dir] of [[e.s - HALL + 0.03, 1], [e.s + HALL - 0.03, -1]]) {", "for (const [sx, dir] of []) {")
+sub("for (const r of rooms) { const sm = (r.s0 + r.s1) / 2;", "for (const r of rooms) { if (!f) continue; const sm = (r.s0 + r.s1) / 2;")
+sub("roomTP(TPI, 2, 2,", "roomTP(TPI, 1, 2,")   # od strony ulicy w lobby nie ma już pokoi
+a = src.index("// lobby z recepcją (wg g02"); b = src.index("// pawilony i altany pod strzechą", a)
+src = src[:a] + """// przejazd między budynkami: ośmiokątne zadaszenie nad czerwonym brukiem (g07, tylko podgląd) – ZASTĘPCZE; recepcje są w budynkach
+const LOBBY_WALLS = [];
+{ const bb = LOBBY, cx = bb.cx, cy = bb.cy, R8 = Math.min(bb.w, bb.h) / 2 - .3;
+  add(flatGeo(byName('Lobby / wejscie').ring, 0.015), M.terracotta);
+  for (let k = 0; k < 8; k++) { const a = (k + .5) * Math.PI / 4, c = new THREE.CylinderGeometry(.16, .16, 3.6, 12); c.translate(cx + Math.cos(a) * (R8 - .4), 1.8, -(cy + Math.sin(a) * (R8 - .4))); add(c, M.white, { cast: true }); }
+  const roof = new THREE.ConeGeometry(R8 + .8, 1.8, 8, 1, true); roof.rotateY(Math.PI / 8); roof.translate(cx, 4.5, -cy); add(roof, M.darkWood, { cast: true });
+  const rim = new THREE.CylinderGeometry(R8 + .8, R8 + .8, .35, 8, 1, true); rim.rotateY(Math.PI / 8); rim.translate(cx, 3.5, -cy); add(rim, M.white, { cast: true });
+  const ceil = new THREE.CircleGeometry(R8 + .8, 8); ceil.rotateX(Math.PI / 2); ceil.rotateY(Math.PI / 8); ceil.translate(cx, 3.66, -cy); add(ceil, M.ceil); }
+
+""" + src[b:]
+a = src.index("  // lobby: fotele, stoliki, rośliny w donicach"); b = src.index("instanced(MODELS.bush, PL2); }", a) + len("instanced(MODELS.bush, PL2); }")
+src = src[:a] + " }" + src[b:]
+
 # zamiast uruchamiać grę – eksport
 end = src.index('applyQuality(SHOT ? 2 : 1);')
 src = src[:end] + (ROOT / 'Scripts/unreal_eksport.js').read_text(encoding='utf-8') + '</script></body></html>'
@@ -242,13 +272,15 @@ if '--podglad' in sys.argv:
   scene.fog = null; for (const m of Object.values(M)) { m.polygonOffset = false; m.needsUpdate = true; } hemi.intensity = 1.6; sun.intensity = 2.5; sun.position.set(-60, 90, 130); sun.castShadow = false; scene.background = new THREE.Color(0x9cc4e8); renderer.toneMappingExposure = .8; renderer.setPixelRatio(1); renderer.setSize(1400, 850);
   const VW = { ogolny: [0, -90.5, 1.9, 0, -8, 75], schody: [0, -89, 1.7, 180, -18, 80], od_laguny: [5, -101, .85, -8, 4, 80], zejscie: [32.2, -88.9, .8, 272, -9, 66], dolna: [19, -87.7, -1.7, 285, 0, 85], przekroj: [50, -112, 14, -55, -14, 60], ogrod: [-45, -40, 1, 0, -4, 80], aquapark: [-104, -50, 4, 20, -8, 80], z_gory: [0, -8, 7.5, 180, -14, 75], sklepy: [0, -10, 1.7, 180, 6, 80], wloska_zewn: [1.2, -58, 1.7, 140, 2, 75], azjat_zewn: [-1.4, -46, 1.7, 205, 4, 70],
     wloska_wejscie: [0.5, -66, 1.7, 90, 0, 80], azjat_wejscie: [-0.5, -57, 1.7, 270, 0, 80], wloska_wn: [9, -77.5, 1.7, 20, -3, 85], azjat_wn: [-9, -77, 1.7, -20, -3, 85], plan: [0, -52, 95, 0, -89.9, 50],
-    fm_wejscie: [0, -84.4, -1.7, 0, -4, 85], fm_stol: [6.3, -84.6, -2.2, 0, -3, 80], fm_bufet: [-1.2, -75.2, -1.7, 78, -6, 80], fm_kanapy: [-14, -73.2, -1.7, 250, -5, 85], fm_z_dziedzinca: [10, -89.2, -1.7, -15, 0, 80] };
+    fm_wejscie: [0, -84.4, -1.7, 0, -4, 85], fm_stol: [6.3, -84.6, -2.2, 0, -3, 80], fm_bufet: [-1.2, -75.2, -1.7, 78, -6, 80], fm_kanapy: [-14, -73.2, -1.7, 250, -5, 85], fm_z_dziedzinca: [10, -89.2, -1.7, -15, 0, 80], ...Object.fromEntries(Object.entries(recViews()).map(([k, v]) => [k, [v[0], v[1], v[2] - (k.startsWith('sala_') ? 3.4 : 0), v[3], v[4], v[5]]])) };
   for (const [k, [x, y, z, az, pit, fov]] of Object.entries(VW)) { const c = new THREE.PerspectiveCamera(fov, 1400 / 850, .05, 900); c.rotation.order = 'YXZ'; c.position.set(x, z, -y); c.rotation.set(pit * Math.PI / 180, -az * Math.PI / 180, 0);
     renderer.render(scene, c); renderer.render(scene, c); await post('podglad_' + k + '.png', await canvasBlob(renderer.domElement)); }
   await post('KONIEC', 'ok');""")
 
 # błąd składni lub wyjątek na stronie zgłaszamy od razu, bez czekania na limit czasu
 src = src.replace('<head>', "<head><script>addEventListener('error', e => fetch('/zapis/BLAD', { method: 'POST', body: e.message + ' @' + e.lineno }))</script>", 1)
+if '--zrodlo' in sys.argv:          # do szukania błędów: strona po wszystkich poprawkach
+    (OUT / 'eksport.html').write_text(src, encoding='utf-8')
 done = threading.Event()
 error = []
 

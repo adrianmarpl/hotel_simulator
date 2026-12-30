@@ -1,6 +1,7 @@
 // Food Market – restauracja główna na poziomie −1 (sala pod budynkami, otwarta na obniżony dziedziniec z Scripts/dolny.js).
 // Wstawiane przez Scripts/eksport_do_unreala.py do dolny.js, przed scaleniem geometrii (LG). Wymaga stałych z dolny.js.
 // Źródła: Reference/foodmarket/foodmarket_1–9 (bufet, regały z ceramiką, słupy, lampy, meble, szklany front), zejscie_poziomdolny.
+// W tylnej ścianie dwa wejścia z korytarzy poziomu −1 prowadzących do schodów i wind pod recepcjami (fmDoors w Scripts/recepcja.js).
 // ZASTĘPCZE (zdjęcia nie pokazują planu): układ stref, położenie bufetów, regałów i kanap, liczba stolików, wejścia w szklanej ścianie.
 M.oakClad = pbr('weathered_planks', 1.0, { color: 0xe3c7a3 });
 M.beam = pbr('weathered_planks', 1.4, { color: 0xc49a70 });
@@ -50,11 +51,12 @@ const FM = { round: [], big: [], sq: [], rect: [], grey: [], spindle: [], yellow
       lp(M.glass, wallAB([p, (y0 + y1) / 2], [q, (y0 + y1) / 2], z0 + .97, z0 + 1.3));
       for (let x = p + .35; x < q - .25; x += .62) for (const y of [y0 + .3, y1 - .3]) FM.trays[Math.floor(rnd() * 3)].push({ x, y, z: z0 + .95, rot: 0, s: 1 }); } }
   // tylna ściana: drewniane ramy z podświetlonymi panelami (zdj. 8, 9)
-  for (let x = HX0 + 1.4; x < HX1 - 1; x += 2.5) { lbox(M.oakClad, x - .62, x + .62, HY - .08, HY, z0 + .95, -.62); lbox(M.panelLit, x - .5, x + .5, HY - .1, HY - .08, z0 + 1.08, -.75); }
+  const FD = fmDoors().sort((p, q) => p[0] - q[0]);   // przejścia do korytarzy pod skrzydłami (Scripts/recepcja.js)
+  for (let x = HX0 + 1.4; x < HX1 - 1; x += 2.5) { if (FD.some(([a, b]) => x > a - .75 && x < b + .75)) continue; lbox(M.oakClad, x - .62, x + .62, HY - .08, HY, z0 + .95, -.62); lbox(M.panelLit, x - .5, x + .5, HY - .1, HY - .08, z0 + 1.08, -.75); }
   // beżowe kanapy pod ścianami, przed nimi stoliki z żółtymi krzesłami i szklane kule nad nimi (zdj. 2, 4, 9)
   const bench = (a, b, wallY, dir) => { lbox(M.beigeSofa, a, b, ...(dir > 0 ? [wallY, wallY + .55] : [wallY - .55, wallY]), z0, z0 + .45); lbox(M.beigeSofa, a, b, ...(dir > 0 ? [wallY, wallY + .15] : [wallY - .15, wallY]), z0 + .45, z0 + 1.0);
     for (let x = a + .75; x < b - .5; x += 1.45) { const ty = wallY + dir * 1.05; FM.rect.push({ x, y: ty, z: z0, rot: 0, s: 1 }); FM.yellow.push({ x, y: ty + dir * .72, z: z0, rot: rotTo(0, -dir), s: 1 }); FM.globe.push({ x, y: ty, z: -1.3, rot: 0, s: 1 }); } };
-  bench(HX0 + .3, -14.4, HY - .06, -1); bench(14.4, HX1 - .3, HY - .06, -1);
+  bench(HX0 + .3, FD[0][0] - .6, HY - .06, -1); bench(FD[1][1] + .6, HX1 - .3, HY - .06, -1);
   for (const [xw, dir] of [[HX0 + .06, 1], [HX1 - .06, -1]]) { const xs = dir > 0 ? [xw, xw + .55] : [xw - .55, xw], xb = dir > 0 ? [xw, xw + .15] : [xw - .15, xw];
     lbox(M.beigeSofa, ...xs, -76.6, -71.3, z0, z0 + .45); lbox(M.beigeSofa, ...xb, -76.6, -71.3, z0 + .45, z0 + 1.0);
     for (let y = -76.0; y < -71.6; y += 1.45) { const tx = xw + dir * 1.05; FM.rect.push({ x: tx, y, z: z0, rot: Math.PI / 2, s: 1 }); FM.yellow.push({ x: tx + dir * .72, y, z: z0, rot: rotTo(-dir, 0), s: 1 }); FM.globe.push({ x: tx, y, z: -1.3, rot: 0, s: 1 }); } }
